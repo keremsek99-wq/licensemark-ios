@@ -123,7 +123,11 @@ struct StudyRoot: View {
             state.save()
             day = RevisionPlan.day()
         }
-        .onChange(of: history.current?.id) { _, _ in calculator = PocketMath() }
+        .onChange(of: history.current?.id) { _, _ in
+            // Moving to results keeps the round ID. Leaving or replacing it cancels the prompt.
+            ReviewMilestone.cancel.send(())
+            calculator = PocketMath()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             day = RevisionPlan.day()
         }
