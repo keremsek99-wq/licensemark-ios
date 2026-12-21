@@ -1,0 +1,42 @@
+{
+  "identifier" : "713239EA",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "19.99",
+      "familyShareable" : false,
+      "internalID" : "A1DE955A",
+      "localizations" : [
+        {
+          "description" : "Study by exam date and weakest topics.",
+          "displayName" : "Exam plan",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Planifica el repaso según tu examen.",
+          "displayName" : "Plan de examen",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Planifica el repaso según tu examen.",
+          "displayName" : "Plan de examen",
+          "locale" : "es_ES"
+        }
+      ],
+      "productID" : "com.keremsekerci.preview.licensemark.pro",
+      "referenceName" : "LicenseMark Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_billingGracePeriodEnabled" : false,
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "USA",
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 2,
+    "minor" : 0
+  }
+}
