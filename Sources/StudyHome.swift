@@ -6,6 +6,7 @@ struct StudyHome: View {
     let plan: RevisionPlan
     let day: Int
     let es: Bool
+    let next: NextStudySet
     let reset: () -> Void
     let sources: () -> Void
     @State private var requested: StudyMode?
@@ -15,7 +16,6 @@ struct StudyHome: View {
 
     private let weights = StudyBank.weights
     private let icons = ["building.2", "chart.bar", "person.2", "shield", "doc.text", "building.columns", "cross.case"]
-    private var due: [Int] { plan.due(day, in: bank) }
     private var examHint: String {
         if examDay > 0 && examDay < day {
             return es ? "La fecha ya pasó. Elige otra para seguir." : "That date has passed. Set a new one to continue."
@@ -26,66 +26,53 @@ struct StudyHome: View {
             return es ? "Faltan \(examDay - day) días · Ver la práctica de hoy" :
                 "\(examDay - day) days left · View today’s practice"
         }
+        if history.missed > 0 {
+            return es ? "Elige tu fecha para repartir el repaso de tus errores entre los días que quedan." :
+                "Set your exam date to spread missed questions across the days you have left."
+        }
+        if !history.latest.isEmpty {
+            return es ? "Elige tu fecha para calcular cuántas preguntas practicar al día." :
+                "Set your exam date to find a daily pace for the remaining questions."
+        }
         return es ? "Elige una fecha y prioriza tus temas más difíciles." :
             "Set a date for daily practice on your weakest topics."
     }
-    private var title: String {
-        if !due.isEmpty { return es ? "Repaso de hoy" : "Due for review" }
-        if history.missed > 0 { return es ? "Vuelve a intentarlo" : "Try your misses again" }
-        if history.latest.isEmpty { return es ? "¿Por dónde empezar?" : "Find your starting point" }
-        return es ? "Práctica mixta" : "Mixed practice"
-    }
-    private var primary: String {
-        if !due.isEmpty { return es ? "Repasar · \(min(10, due.count))" : "Review · \(min(10, due.count))" }
-        if history.missed > 0 { return es ? "Corregir · \(min(10, history.missed))" : "Retry · \(min(10, history.missed))" }
-        return history.latest.isEmpty ? (es ? "Diagnóstico · 10" : "Start diagnostic · 10") :
-            (es ? "Practicar · 10" : "Practice · 10")
-    }
-    private func begin() {
-        if !due.isEmpty { history.current = Round(mode: .review, queue: Array(due.prefix(10))) }
-        else if history.missed > 0 {
-            let ids = bank.selection(.review, latest: history.latest)
-            if !ids.isEmpty { history.current = Round(mode: .review, queue: Array(ids.prefix(10))) }
-        } else { history.start(history.latest.isEmpty ? .diagnostic : .practice, in: bank) }
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 17) {
-            hero
-            HStack(alignment: .top, spacing: 10) {
-                modeButton(.mock, "timer", es ? "14 preguntas · 14 min" : "14 items · 14 min")
-                modeButton(.full, "list.clipboard", es ? "100 preguntas · 100 min" : "100 items · 100 min")
+        VStack(alignment: .leading, spacing: 14) {
+            if history.latest.isEmpty && next.reason != .calendar {
+                DisclosureGroup {
+                    options.padding(.top, 12)
+                    examButton
+                } label: {
+                    Label(es ? "Otras formas de practicar" : "Other ways to practice", systemImage: "square.grid.2x2")
+                        .font(.headline).frame(minHeight: 44)
+                }
+            } else {
+                hero
+                examButton
+                options
+                if !plan.attempts.isEmpty { recents }
             }
-            HStack(spacing: 12) {
-                shortcut(.review, "arrow.counterclockwise", history.missed, es ? "Errores" : "Missed")
-                shortcut(.saved, "bookmark", history.bookmarks.count, es ? "Guardadas" : "Saved")
-            }
-            Button { planning = true } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "calendar.badge.clock").font(.title2).foregroundStyle(Palette.teal)
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Text(es ? "Plan de examen" : "Exam plan").font(.headline)
-                            Text("PRO").font(.caption2.bold()).padding(.horizontal, 7)
-                                .padding(.vertical, 3).background(Palette.leaf, in: Capsule())
-                        }
-                        Text(examHint).font(.footnote).foregroundStyle(.secondary)
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 14) {
+                    Button(action: sources) {
+                        Label(es ? "Fuentes y guía de estudio" : "Sources and study guide", systemImage: "books.vertical")
+                            .frame(minHeight: 44)
                     }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.caption.bold())
-                }.multilineTextAlignment(.leading).paperCard()
-            }.buttonStyle(.plain)
-            topics
-            if !plan.attempts.isEmpty { recents }
-            ProInfoButton(spanish: es)
-            Button(action: sources) {
-                Label(es ? "Fuentes y guía de estudio" : "Sources and study guide", systemImage: "books.vertical")
+                    ProInfoButton(spanish: es)
+                    if !history.latest.isEmpty || !history.bookmarks.isEmpty || examDay != 0 {
+                        Button(es ? "Borrar mi progreso" : "Erase my progress", role: .destructive, action: reset)
+                            .font(.subheadline).frame(minHeight: 44)
+                    }
+                }.padding(.top, 10)
+            } label: {
+                Label(es ? "Fuentes y ajustes" : "Sources and settings", systemImage: "gearshape")
+                    .font(.subheadline.bold()).frame(minHeight: 44)
             }
-            Text(es ? "Práctica independiente. Los tiempos son de LicenseMark. Las puntuaciones no predicen el resultado oficial." :
-                    "Independent practice. LicenseMark sets the time limits. Scores do not predict your exam result.")
+            Text(es ? "Práctica independiente para el examen de la CSLB. LicenseMark fija los tiempos. Las puntuaciones no predicen el resultado oficial." :
+                    "Independent CSLB practice. LicenseMark sets the time limits. Scores do not predict your exam result.")
                 .font(.footnote).foregroundStyle(.secondary)
-            Button(es ? "Borrar mi progreso" : "Erase my progress", role: .destructive, action: reset)
-                .font(.footnote).padding(.vertical, 5)
         }
         .sheet(isPresented: $planning, onDismiss: {
             if !plannedQueue.isEmpty && history.current == nil {
@@ -113,43 +100,97 @@ struct StudyHome: View {
     }
 
     private var hero: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            Text(es ? "California · Aspectos legales del negocio" : "California · Law & Business")
+        VStack(alignment: .leading, spacing: 14) {
+            Label(es ? "California · Leyes y negocios" : "California · Law & Business",
+                  systemImage: "checkmark.seal")
                 .font(.subheadline.weight(.medium)).foregroundStyle(Palette.leaf)
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.system(.title2, design: .rounded, weight: .bold))
-                    Text(es ? "\(history.latest.count) de \(bank.questions.count) vistas" :
-                            "\(history.latest.count) of \(bank.questions.count) seen")
-                        .font(.subheadline).foregroundStyle(.white.opacity(0.85))
+            NextStudyAction(next: next, history: $history, bank: bank, es: es)
+            Divider().overlay(Color.white.opacity(0.25))
+            let count = plan.today(day)
+            let goal = 10
+            let today = (es ? "Hoy · " : "Today · ") +
+                (next.reason == .calendar || count > goal ? "\(count)" : "\(count)/\(goal)")
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text(today)
+                    Spacer()
+                    coverage
+                }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(today)
+                    coverage
                 }
-                Spacer(minLength: 0)
-                VStack(spacing: 4) {
-                    ZStack {
-                        Circle().stroke(.white.opacity(0.18), lineWidth: 6)
-                        Circle().trim(from: 0, to: min(1, CGFloat(plan.today(day)) / 10))
-                            .stroke(Palette.leaf, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                        Text("\(plan.today(day))/10").font(.caption.bold().monospacedDigit()).minimumScaleFactor(0.55)
-                    }.frame(width: 62, height: 62)
-                    Text(es ? "Hoy" : "Today").font(.caption)
-                }
-            }
-            Button(action: begin) {
-                HStack { Text(primary); Image(systemName: "arrow.right") }
-            }.buttonStyle(StudyButton(bright: true))
-            if history.latest.isEmpty {
-                Text(es ? "Sin límite de tiempo. Al final verás qué temas repasar." :
-                        "No timer. Finish to see which topics need work.")
-                    .font(.footnote).foregroundStyle(.white.opacity(0.9))
+            }.font(.subheadline.monospacedDigit().weight(.medium))
+            if next.reason != .calendar {
+                ProgressView(value: Double(min(count, goal)), total: Double(goal))
+                    .tint(Palette.leaf)
+                    .accessibilityLabel(es ? "Meta diaria de 10 preguntas" : "Daily goal of 10 questions")
             }
         }.foregroundStyle(.white).paperCard(Palette.ink)
+    }
+
+    private var coverage: some View {
+        Text(es ? "\(history.latest.count) de \(bank.questions.count) vistas" :
+                "\(history.latest.count) of \(bank.questions.count) seen")
+    }
+
+    private var examButton: some View {
+        Button { planning = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "calendar.badge.clock").font(.title2).foregroundStyle(Palette.teal)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(es ? "Plan de examen · Pro" : "Exam plan · Pro").font(.headline)
+                    Text(examHint).font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption.bold()).accessibilityHidden(true)
+            }.multilineTextAlignment(.leading).paperCard()
+        }.buttonStyle(.plain)
+    }
+
+    private var options: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if history.missed > 0 || !history.bookmarks.isEmpty {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) { shortcuts }.fixedSize(horizontal: true, vertical: false)
+                    VStack(spacing: 10) { shortcuts }
+                }.frame(maxWidth: .infinity)
+            }
+            DisclosureGroup {
+                topics
+            } label: {
+                Label(es ? "Practicar por tema" : "Practice by topic", systemImage: "books.vertical")
+                    .font(.headline).frame(minHeight: 44)
+            }.paperCard()
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 6) {
+                    modeButton(.diagnostic, "scope", es ? "10 preguntas sin reloj · Resultados al final" :
+                                "10 untimed questions · Feedback at the end")
+                    Divider()
+                    modeButton(.mock, "timer", es ? "14 preguntas · 14 min" : "14 questions · 14 min")
+                    Divider()
+                    modeButton(.full, "list.clipboard", es ? "100 preguntas · 100 min" : "100 questions · 100 min")
+                }.padding(.top, 8)
+            } label: {
+                Label(es ? "Diagnóstico y simulacros" : "Diagnostic and mocks", systemImage: "timer")
+                    .font(.headline).frame(minHeight: 44)
+            }.paperCard()
+        }
+    }
+
+    @ViewBuilder private var shortcuts: some View {
+        if history.missed > 0 {
+            shortcut(.review, "arrow.counterclockwise", history.missed, es ? "Errores" : "Missed")
+        }
+        if !history.bookmarks.isEmpty {
+            shortcut(.saved, "bookmark", history.bookmarks.count, es ? "Guardadas" : "Saved")
+        }
     }
 
     private var topics: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Text(es ? "Por tema" : "By topic").font(.title3.bold())
                 Spacer()
                 Text(es ? "Aciertos / vistas" : "Correct / seen").font(.caption)
             }
@@ -160,7 +201,7 @@ struct StudyHome: View {
             Text(es ? "Los porcentajes reflejan el peso aproximado en la guía de la CSLB." :
                     "Percentages show approximate weights in the CSLB guide.")
                 .font(.caption).foregroundStyle(.secondary)
-        }.paperCard()
+        }.padding(.top, 12)
     }
 
     private func topicButton(_ index: Int, _ topic: String) -> some View {
@@ -196,12 +237,16 @@ struct StudyHome: View {
     }
 
     private func modeButton(_ mode: StudyMode, _ symbol: String, _ note: String) -> some View {
-        Button { requested = mode } label: {
+        Button {
+            if mode.timed { requested = mode }
+            else { history.start(mode, in: bank) }
+        } label: {
             VStack(alignment: .leading, spacing: 7) {
                 Image(systemName: symbol).font(.title3.weight(.semibold)).foregroundStyle(Palette.teal)
                 Text(mode.title(es)).font(.headline)
                 Text(note).font(.caption).foregroundStyle(.secondary)
-            }.multilineTextAlignment(.leading).paperCard()
+            }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 8).contentShape(Rectangle())
         }.buttonStyle(.plain)
     }
 
@@ -211,9 +256,72 @@ struct StudyHome: View {
                 Image(systemName: icon)
                 Text(label)
                 Text("\(count)").monospacedDigit()
-            }.font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
+            }.font(.subheadline.bold()).padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44)
                 .background(.white, in: Capsule())
         }.disabled(count == 0)
+    }
+}
+
+struct NextStudyAction: View {
+    let next: NextStudySet
+    @Binding var history: StudyHistory
+    let bank: StudyBank
+    let es: Bool
+
+    private var title: String {
+        switch next.reason {
+        case .calendar: return es ? "Tu plan de hoy" : "Today’s exam plan"
+        case .due: return es ? "Es hora de repasar" : "Due for review"
+        case .focus: return es ? "Refuerza lo que fallaste" : "Practice what you missed"
+        case .discover: return es ? "Preguntas nuevas" : "New questions"
+        case .mixed: return es ? "Práctica mixta" : "Mixed practice"
+        }
+    }
+
+    private var detail: String {
+        switch next.reason {
+        case .calendar:
+            return es ? "Esta ronda sigue el ritmo que marcaste para el examen." :
+                "This set follows the pace for your exam date."
+        case .due:
+            return es ? "Vuelve a responder preguntas que acertaste en sesiones anteriores." :
+                "Revisit questions you answered correctly in earlier rounds."
+        case .focus:
+            let names = bank.topics.compactMap { topic in
+                next.queue.compactMap { bank.byID[$0] }.first { $0.topic == topic }?.topic(es)
+            }
+            let topics = names.joined(separator: " · ")
+            if next.queue.contains(where: { history.latest[$0] == nil }) {
+                return es ? "\(topics). Practica con ejemplos nuevos y luego repite los errores." :
+                    "\(topics). Try fresh examples, then retry your misses."
+            }
+            return topics
+        case .discover:
+            let topics = next.queue.compactMap { bank.byID[$0]?.topic(es) }
+            if topics.count <= 4 { return topics.joined(separator: " · ") }
+            return es ? "Una pregunta nueva por tema, con explicación inmediata." :
+                "One new question per topic with instant explanations."
+        case .mixed:
+            return es ? "Combina los siete temas en una ronda sin reloj." :
+                "Mix all seven topics in one untimed round."
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.system(.title2, design: .rounded, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
+            Text(detail).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            Button {
+                guard history.current?.complete != false, !next.queue.isEmpty else { return }
+                history.current = Round(mode: next.mode, queue: next.queue)
+            } label: {
+                HStack {
+                    Text(es ? "Practicar · \(next.queue.count)" : "Practice · \(next.queue.count)")
+                    Image(systemName: "arrow.right").accessibilityHidden(true)
+                }
+            }.buttonStyle(StudyButton(bright: true))
+        }
     }
 }
 

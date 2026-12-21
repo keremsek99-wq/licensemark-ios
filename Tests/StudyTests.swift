@@ -4,6 +4,117 @@ import XCTest
 final class StudyTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1000)
 
+    func testWarmupUsesRealQuestionsAndResumesWithoutChangingChoiceOrder() throws {
+        let bank = try XCTUnwrap(StudyBank.bundled)
+        let warmup = Round(mode: .warmup, queue: bank.selection(.warmup, latest: [:]))
+        XCTAssertEqual(warmup.queue, [1, 5, 17])
+        XCTAssertTrue(warmup.mode.instant)
+        XCTAssertNil(warmup.deadline)
+        var history = StudyHistory()
+        let first = try XCTUnwrap(bank.byID[1])
+        history.answerWarmup(first.answer, round: warmup, in: bank)
+        history.answerWarmup((first.answer + 1) % 4, round: warmup, in: bank)
+        XCTAssertEqual(history.current?.answers[1], first.answer)
+        XCTAssertTrue(history.latest.isEmpty)
+        history.toggleBookmark(1)
+        history.advance(in: bank)
+        let restored = StudyHistory.restored(try JSONEncoder().encode(history), in: bank)
+        XCTAssertEqual(restored, history)
+        XCTAssertEqual(restored.current?.order(for: 5), warmup.order(for: 5))
+        history.answerWarmup(1, round: warmup, in: bank)
+        XCTAssertNil(history.current?.answers[5], "An old tap must not answer the next question.")
+        for id in warmup.queue.dropFirst() {
+            let round = try XCTUnwrap(history.current)
+            let item = try XCTUnwrap(bank.byID[id])
+            history.answerWarmup(item.answer, round: round, in: bank)
+            history.advance(in: bank)
+        }
+        XCTAssertEqual(history.latest, [1: true, 5: true, 17: true])
+        XCTAssertEqual(history.rounds, 1)
+        XCTAssertNil(history.lastDiagnostic)
+        XCTAssertEqual(history.bookmarks, [1])
+        let next = NextStudySet(bank: bank, history: history, revision: RevisionPlan(), today: 200)
+        XCTAssertEqual(next.reason, .discover)
+        XCTAssertEqual(Set(next.queue.compactMap { bank.byID[$0]?.topic }),
+                       ["Employment", "Insurance & liens", "Public works", "Safety"])
+        XCTAssertEqual(next.queue.count, 4)
+    }
+
+    func testFocusPracticesNewExamplesInMissedTopicsBeforeRepeating() throws {
+        let bank = try XCTUnwrap(StudyBank.bundled)
+        var history = StudyHistory()
+        history.latest = [1: false, 5: true, 17: false]
+        let next = NextStudySet(bank: bank, history: history, revision: RevisionPlan(), today: 200)
+        XCTAssertEqual(next.reason, .focus)
+        XCTAssertEqual(next.queue.count, 4)
+        XCTAssertEqual(Set(next.queue.suffix(2)), [1, 17])
+        XCTAssertEqual(Set(next.queue.prefix(2).compactMap { bank.byID[$0]?.topic }), ["Licensing", "Contracts"])
+        XCTAssertTrue(next.queue.prefix(2).allSatisfy { history.latest[$0] == nil })
+        XCTAssertTrue(Round(mode: next.mode, queue: next.queue).valid(in: bank))
+        history.latest = Dictionary(uniqueKeysWithValues: bank.questions.map { ($0.id, $0.id != 1) })
+        let retry = NextStudySet(bank: bank, history: history, revision: RevisionPlan(), today: 200)
+        XCTAssertEqual(retry.queue, [1])
+        history.latest[1] = true
+        let mixed = NextStudySet(bank: bank, history: history, revision: RevisionPlan(), today: 200)
+        XCTAssertEqual(mixed.reason, .mixed)
+        XCTAssertEqual(Set(mixed.queue).count, 10)
+    }
+
+    func testScheduledReviewAndAnActiveExamDateTakePriority() throws {
+        let bank = try XCTUnwrap(StudyBank.bundled)
+        var history = StudyHistory()
+        history.latest = [1: true, 5: false]
+        var previous = Round(mode: .practice, queue: [1])
+        previous.answers[1] = try XCTUnwrap(bank.byID[1]).answer
+        previous.complete = true
+        var revision = RevisionPlan()
+        revision.record(previous, in: bank, at: start)
+        let today = RevisionPlan.day(start) + 1
+        let review = NextStudySet(bank: bank, history: history, revision: revision, today: today)
+        XCTAssertEqual(review.reason, .due)
+        XCTAssertEqual(review.queue, [1])
+        let planned = NextStudySet(bank: bank, history: history, revision: revision, today: today, examDay: today + 8)
+        XCTAssertEqual(planned.reason, .calendar)
+        XCTAssertEqual(planned.queue, ExamPlan(bank: bank, history: history, revision: revision,
+                                               today: today, until: today + 8).queue)
+        let expired = NextStudySet(bank: bank, history: history, revision: revision, today: today, examDay: today - 1)
+        XCTAssertEqual(expired.reason, .due)
+    }
+
+    func testMilestoneOnlyOnANewMeaningfulCompletionRegardlessOfScore() throws {
+        let bank = try XCTUnwrap(StudyBank.bundled)
+        for correct in [false, true] {
+            var history = StudyHistory()
+            history.start(.warmup, in: bank)
+            var prior: Round?
+            for id in try XCTUnwrap(history.current).queue {
+                let answer = try XCTUnwrap(bank.byID[id]).answer
+                history.choose(correct ? answer : (answer + 1) % 4, in: bank)
+                prior = history.current
+                history.advance(in: bank)
+            }
+            let done = try XCTUnwrap(history.current)
+            XCTAssertTrue(done.justFinished(after: prior))
+            XCTAssertFalse(done.justFinished(after: nil))
+            XCTAssertFalse(done.justFinished(after: done))
+            XCTAssertFalse(done.justFinished(after: Round(mode: .warmup, queue: done.queue)))
+            var timeout = done
+            timeout.timedOut = true
+            XCTAssertFalse(timeout.justFinished(after: prior))
+            XCTAssertFalse(try XCTUnwrap(prior).justFinished(after: prior))
+        }
+        var short = Round(mode: .review, queue: [1])
+        let before = short
+        short.answers[1] = 0
+        short.complete = true
+        XCTAssertFalse(short.justFinished(after: before))
+        var partial = Round(mode: .mock, queue: bank.selection(.mock, latest: [:]))
+        let active = partial
+        for id in partial.queue.prefix(3) { partial.answers[id] = 1 }
+        partial.complete = true
+        XCTAssertFalse(partial.justFinished(after: active))
+    }
+
     func testBilingualPack() throws {
         let bank = try XCTUnwrap(StudyBank.bundled)
         XCTAssertEqual(bank.questions.count, 140)

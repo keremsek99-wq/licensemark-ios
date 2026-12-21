@@ -1,16 +1,21 @@
 import SwiftUI
+import Combine
 
 @main
 @MainActor
 struct LicenseMarkApp: App {
+    @AppStorage("licenseMark.es") private var es = Locale.current.language.languageCode?.identifier == "es"
+
     var body: some Scene {
         WindowGroup {
             ProHost {
                 if let bank = StudyBank.bundled {
                     StudyRoot(bank: bank)
                 } else {
-                    ContentUnavailableView("Questions unavailable", systemImage: "book.closed",
-                                           description: Text("The study pack could not be opened."))
+                    ContentUnavailableView(es ? "Preguntas no disponibles" : "Questions unavailable",
+                                           systemImage: "book.closed",
+                                           description: Text(es ? "No se pudo abrir el material de estudio." :
+                                                                "The study pack could not be opened."))
                 }
             }
         }
@@ -38,6 +43,9 @@ struct StudyButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
             .foregroundStyle(bright ? Palette.ink : .white)
@@ -48,16 +56,30 @@ struct StudyButton: ButtonStyle {
 
 struct StudyRoot: View {
     let bank: StudyBank
-    @State private var history = StudyHistory.load(in: StudyBank.bundled)
+    @State private var history: StudyHistory
+    @State private var starter: Round
     @State private var plan = RevisionPlan.load()
     @State private var day = RevisionPlan.day()
-    @AppStorage("licenseMark.es") private var es = false
+    @AppStorage("licenseMark.es") private var es = Locale.current.language.languageCode?.identifier == "es"
+    @AppStorage(ExamPlan.storageKey) private var examDay = 0
+    @EnvironmentObject private var store: ProAccess
     @Environment(\.scenePhase) private var scene
     @State private var discard = false
     @State private var reset = false
     @State private var info = false
     @State private var math = false
     @State private var calculator = PocketMath()
+
+    init(bank: StudyBank) {
+        self.bank = bank
+        _history = State(initialValue: StudyHistory.load(in: bank))
+        _starter = State(initialValue: Round(mode: .warmup, queue: bank.selection(.warmup, latest: [:])))
+    }
+
+    private var next: NextStudySet {
+        NextStudySet(bank: bank, history: history, revision: plan, today: day,
+                     examDay: store.rights.unlocked ? examDay : nil)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -66,12 +88,15 @@ struct StudyRoot: View {
                 VStack(alignment: .leading, spacing: 17) {
                     if let round = history.current {
                         if round.complete {
-                            ResultPanel(bank: bank, es: es, round: round, history: $history)
+                            ResultPanel(bank: bank, es: es, round: round, history: $history, next: next)
                         } else {
                             QuestionPanel(bank: bank, es: es, round: round, history: $history)
                         }
                     } else {
-                        StudyHome(bank: bank, history: $history, plan: plan, day: day, es: es,
+                        if history.latest.isEmpty && next.reason != .calendar {
+                            QuestionPanel(bank: bank, es: es, round: starter, history: $history)
+                        }
+                        StudyHome(bank: bank, history: $history, plan: plan, day: day, es: es, next: next,
                                   reset: { reset = true }, sources: { info = true })
                     }
                 }.padding(.horizontal, 18).padding(.bottom, 28).padding(.top, 8)
@@ -81,17 +106,27 @@ struct StudyRoot: View {
         .foregroundStyle(Palette.ink)
         .tint(Palette.teal)
         .preferredColorScheme(.light)
-        .onChange(of: history, initial: true) { _, state in
+        .environment(\.locale, Locale(identifier: es ? "es_US" : "en_US"))
+        .onChange(of: history, initial: true) { previous, state in
             if let round = state.current, round.complete {
                 math = false
                 discard = false
                 plan.record(round, in: bank)
                 plan.save()
+                if round.justFinished(after: previous.current) {
+                    ReviewMilestone.record()
+                }
+            } else if state.current == nil, state.latest.isEmpty,
+                      previous.current != nil || !previous.latest.isEmpty {
+                starter = Round(mode: .warmup, queue: bank.selection(.warmup, latest: [:]))
             }
             state.save()
             day = RevisionPlan.day()
         }
         .onChange(of: history.current?.id) { _, _ in calculator = PocketMath() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            day = RevisionPlan.day()
+        }
         .onChange(of: scene) { _, phase in
             if phase == .active { history.expire(in: bank); day = RevisionPlan.day() }
             else { history.save(); plan.save() }
@@ -130,7 +165,8 @@ struct StudyRoot: View {
 
     private var scrollKey: String {
         guard let round = history.current else { return "home" }
-        return "\(round.id)-\(round.index)-\(round.complete)"
+        let feedback = round.mode == .warmup && round.answers[round.queue[round.index]] != nil
+        return "\(round.id)-\(round.index)-\(round.complete)-\(feedback)"
     }
 
     private var header: some View {
@@ -139,7 +175,7 @@ struct StudyRoot: View {
                 Button {
                     if round.complete { history.current = nil } else { discard = true }
                 } label: {
-                    Image(systemName: "xmark").font(.headline).frame(width: 34, height: 44)
+                    Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44)
                 }.accessibilityLabel(es ? "Cerrar" : "Close")
                 if let deadline = round.deadline, !round.complete {
                     Text(deadline, style: .timer)
@@ -152,14 +188,14 @@ struct StudyRoot: View {
                 Spacer(minLength: 0)
                 if !round.complete {
                     Button { math = true } label: {
-                        Image(systemName: "plus.forwardslash.minus").frame(width: 42, height: 44)
+                        Image(systemName: "plus.forwardslash.minus").frame(width: 44, height: 44)
                     }.accessibilityLabel(es ? "Calculadora" : "Calculator")
                 }
             } else {
                 Image(systemName: "checkmark.seal.fill").foregroundStyle(Palette.teal).font(.title2)
                 Text("LicenseMark").font(.title3.bold()).tracking(-0.7).minimumScaleFactor(0.75).lineLimit(1)
                 Button { info = true } label: {
-                    Image(systemName: "info.circle").frame(width: 34, height: 44)
+                    Image(systemName: "info.circle").frame(width: 44, height: 44)
                 }.accessibilityLabel(es ? "Fuentes" : "Sources")
                 Spacer(minLength: 0)
             }

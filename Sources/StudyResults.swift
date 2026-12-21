@@ -14,6 +14,7 @@ struct AnswerNote: View {
             Label(label, systemImage: correct ? "checkmark.circle.fill" : "minus.circle.fill")
                 .font(.subheadline.bold())
                 .foregroundStyle(correct ? Palette.teal : Palette.rust)
+                .accessibilityAddTraits(.isHeader)
             if showText {
                 Text(item.prompt(es)).font(.headline)
                 if let answer, !correct {
@@ -28,7 +29,7 @@ struct AnswerNote: View {
             if let url = URL(string: item.sourceURL) {
                 Link(destination: url) {
                     Label(es ? "Fuente · \(url.host ?? item.source)" : item.source, systemImage: "arrow.up.right.square")
-                        .font(.caption.bold()).foregroundStyle(Palette.teal)
+                        .font(.caption.bold()).foregroundStyle(Palette.teal).frame(minHeight: 44)
                 }
             }
         }
@@ -41,6 +42,7 @@ struct ResultPanel: View {
     let es: Bool
     let round: Round
     @Binding var history: StudyHistory
+    let next: NextStudySet
     @State private var filter: Int?
     @State private var topic: String?
 
@@ -62,11 +64,13 @@ struct ResultPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             scoreCard
-            if !perfect {
-                Button(es ? "Repasar errores y preguntas en blanco" : "Retry missed and blank questions") {
-                    let ids = round.queue.filter { round.answers[$0] != bank.byID[$0]?.answer }
-                    if !ids.isEmpty { history.current = Round(mode: .review, queue: ids.shuffled()) }
-                }.buttonStyle(StudyButton())
+            Button(es ? "Volver al inicio" : "Back to study") { history.current = nil }
+                .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+            let missed = round.queue.filter { round.answers[$0] != bank.byID[$0]?.answer }
+            if !missed.isEmpty && Set(next.queue) != Set(missed) {
+                Button(es ? "Repetir solo los errores de esta ronda" : "Retry only this round’s misses") {
+                    history.current = Round(mode: .review, queue: missed.shuffled())
+                }.font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
             }
             if round.mode == .diagnostic || round.mode.timed || Set(round.queue.compactMap({ bank.byID[$0]?.topic })).count > 1 {
                 topicCard
@@ -100,21 +104,23 @@ struct ResultPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(round.mode.title(es)).font(.headline).foregroundStyle(Palette.leaf)
             Text("\(score) / \(round.queue.count)")
-                .font(.system(size: 46, weight: .bold, design: .rounded))
-                .monospacedDigit()
-            HStack(spacing: 16) {
-                Text(es ? "Errores \(round.answers.count - score)" : "Wrong \(round.answers.count - score)")
-                Text(es ? "En blanco \(round.omitted)" : "Blank \(round.omitted)")
-            }.font(.subheadline.monospacedDigit().bold())
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .monospacedDigit().accessibilityLabel(es ? "\(score) aciertos de \(round.queue.count)" :
+                                                        "\(score) correct out of \(round.queue.count)")
+            if round.omitted > 0 {
+                Text(es ? "Errores \(round.answers.count - score) · En blanco \(round.omitted)" :
+                        "Wrong \(round.answers.count - score) · Blank \(round.omitted)")
+                    .font(.subheadline.monospacedDigit().bold())
+            }
             if round.timedOut {
                 Text(es ? "Tiempo agotado. Las preguntas en blanco pasan al repaso." :
                         "Time is up. Blank questions are in your review list.")
             }
-            Text(es ? "Este resultado mide tu práctica y no predice si aprobarás." :
-                    "Your practice score does not predict whether you’ll pass.")
-                .font(.subheadline)
-            Button(es ? "Volver al inicio" : "Back to study") { history.current = nil }
-                .buttonStyle(StudyButton(bright: true))
+            Divider().overlay(Color.white.opacity(0.25))
+            NextStudyAction(next: next, history: $history, bank: bank, es: es)
+            Text(es ? "Tu puntuación de práctica no predice el resultado oficial." :
+                    "Practice scores do not predict your exam result.")
+                .font(.footnote).foregroundStyle(.white.opacity(0.9))
         }.foregroundStyle(.white).paperCard(Palette.ink)
     }
 
@@ -137,7 +143,7 @@ struct ResultPanel: View {
                             Image(systemName: topic == category ? "checkmark.circle.fill" : "circle")
                                 .foregroundStyle(Palette.teal)
                         }
-                        .frame(minHeight: 41)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }

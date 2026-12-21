@@ -14,71 +14,146 @@ struct QuestionPanel: View {
 
     var body: some View {
         if let item = bank.byID[questionID] {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text(item.topic(es)).font(.subheadline.bold()).foregroundStyle(Palette.teal)
-                    Spacer(minLength: 4)
-                    Text("\(round.index + 1) / \(round.queue.count)")
-                        .font(.caption.monospacedDigit().bold()).fixedSize()
-                    if round.mode.timed {
-                        Button { history.toggleFlag(in: bank) } label: {
-                            Image(systemName: flagged ? "flag.fill" : "flag")
-                                .foregroundStyle(flagged ? Palette.rust : Palette.teal)
-                                .frame(width: 40, height: 44)
-                        }
-                        .accessibilityLabel(flagged ? (es ? "Quitar marca" : "Unflag question") :
-                                                (es ? "Marcar para revisar" : "Flag for review"))
+            if round.mode == .warmup {
+                warmup(item)
+            } else {
+                regularQuestion(item)
+            }
+        }
+    }
+
+    private func warmup(_ item: Question) -> some View {
+        let answered = round.answers[item.id] != nil
+        let step = "\(round.index + 1) / \(round.queue.count)"
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(es ? "California · Leyes y negocios" : "California · Law & Business")
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Palette.leaf)
+                HStack(spacing: 7) {
+                    ForEach(round.queue.indices, id: \.self) { index in
+                        Capsule().fill(index <= round.index ? Palette.leaf : Color.white.opacity(0.25))
+                            .frame(height: 5)
                     }
-                    BookmarkControl(id: item.id, es: es, history: $history)
+                }.accessibilityHidden(true)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(stageTitle(item)).font(.system(.title2, design: .rounded, weight: .bold))
+                    Spacer(minLength: 6)
+                    Text(step).font(.subheadline.monospacedDigit().bold())
+                }.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+                if round.index == 0 && !answered {
+                    Text(es ? "Del anuncio al anticipo en tres preguntas. Toca una opción para ver la explicación." :
+                            "From ad to deposit in three questions. Tap an answer to see why.")
+                        .font(.subheadline).fixedSize(horizontal: false, vertical: true)
                 }
-                ProgressView(value: Double(round.answers.count), total: Double(round.queue.count))
-                    .tint(Palette.teal)
-                    .accessibilityLabel(es ? "Respondidas" : "Answered")
+            }.foregroundStyle(.white).paperCard(Palette.ink)
+            if let answer = round.answers[item.id] {
+                AnswerNote(item: item, answer: answer, es: es, showText: true)
+                Button {
+                    history.advance(in: bank)
+                } label: {
+                    Label(nextLabel, systemImage: finalItem ? "checkmark.circle" : "arrow.right")
+                }.buttonStyle(StudyButton())
+                let saved = history.bookmarks.contains(item.id)
+                Button { history.toggleBookmark(item.id) } label: {
+                    Label(saved ? (es ? "Quitar de guardadas" : "Remove bookmark") :
+                            (es ? "Guardar para después" : "Save for later"),
+                          systemImage: saved ? "bookmark.fill" : "bookmark")
+                        .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
+                }
+            } else {
                 Text(item.prompt(es))
-                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .font(.system(.headline, design: .rounded, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(0..<4, id: \.self) { position in
                     option(item, position: position)
                 }
+            }
+        }
+    }
+
+    private func stageTitle(_ item: Question) -> String {
+        switch item.id {
+        case 1: return es ? "Publicar el anuncio" : "Place the ad"
+        case 5: return es ? "Calcular la oferta" : "Price the job"
+        case 17: return es ? "Fijar el anticipo" : "Set the deposit"
+        default: return item.topic(es)
+        }
+    }
+
+    private var nextLabel: String {
+        let next = round.index + 1
+        guard round.queue.indices.contains(next), let item = bank.byID[round.queue[next]] else {
+            return es ? "Ver mi siguiente paso" : "See what to practice"
+        }
+        return (es ? "Siguiente · " : "Next · ") + stageTitle(item)
+    }
+
+    private func regularQuestion(_ item: Question) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text(item.topic(es)).font(.subheadline.bold()).foregroundStyle(Palette.teal)
+                Spacer(minLength: 4)
+                Text("\(round.index + 1) / \(round.queue.count)")
+                    .font(.caption.monospacedDigit().bold()).fixedSize()
                 if round.mode.timed {
-                    timedControls
-                } else if let answer = round.answers[item.id] {
-                    AnswerNote(item: item, answer: answer, es: es, showText: false)
-                    Button(finalItem ? (es ? "Ver resultados" : "See results") :
-                            (es ? "Siguiente" : "Next question")) {
-                        history.advance(in: bank)
-                    }.buttonStyle(StudyButton())
-                } else {
-                    Button {
-                        if let selected { history.choose(selected, in: bank) }
-                    } label: {
-                        if round.mode.instant {
-                            Text(es ? "Comprobar" : "Check answer")
-                        } else if finalItem {
-                            Text(es ? "Terminar diagnóstico" : "Finish diagnostic")
-                        } else {
-                            Text(es ? "Guardar y continuar" : "Submit and continue")
-                        }
+                    Button { history.toggleFlag(in: bank) } label: {
+                        Image(systemName: flagged ? "flag.fill" : "flag")
+                            .foregroundStyle(flagged ? Palette.rust : Palette.teal)
+                            .frame(width: 44, height: 44)
                     }
-                    .buttonStyle(StudyButton()).disabled(selected == nil)
-                    .opacity(selected == nil ? 0.48 : 1)
-                    if !round.mode.instant {
-                        Text(es ? "Cada respuesta es definitiva. Verás las explicaciones al terminar." :
-                                "Each submitted answer is final. Explanations appear at the end.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityLabel(flagged ? (es ? "Quitar marca" : "Unflag question") :
+                                            (es ? "Marcar para revisar" : "Flag for review"))
+                }
+                BookmarkControl(id: item.id, es: es, history: $history)
+            }
+            ProgressView(value: Double(round.answers.count), total: Double(round.queue.count))
+                .tint(Palette.teal)
+                .accessibilityLabel(es ? "Respondidas" : "Answered")
+            Text(item.prompt(es))
+                .font(.system(.title3, design: .rounded, weight: .bold))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(0..<4, id: \.self) { position in
+                option(item, position: position)
+            }
+            if round.mode.timed {
+                timedControls
+            } else if let answer = round.answers[item.id] {
+                AnswerNote(item: item, answer: answer, es: es, showText: false)
+                Button(finalItem ? (es ? "Ver resultados" : "See results") :
+                        (es ? "Siguiente" : "Next question")) {
+                    history.advance(in: bank)
+                }.buttonStyle(StudyButton())
+            } else {
+                Button {
+                    if let selected { history.choose(selected, in: bank) }
+                } label: {
+                    if round.mode.instant {
+                        Text(es ? "Comprobar" : "Check answer")
+                    } else if finalItem {
+                        Text(es ? "Terminar diagnóstico" : "Finish diagnostic")
+                    } else {
+                        Text(es ? "Guardar y continuar" : "Submit and continue")
                     }
                 }
+                .buttonStyle(StudyButton()).disabled(selected == nil)
+                .opacity(selected == nil ? 0.48 : 1)
+                if !round.mode.instant {
+                    Text(es ? "Cada respuesta es definitiva. Verás las explicaciones al terminar." :
+                            "Each submitted answer is final. Explanations appear at the end.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
-            .sheet(isPresented: $grid) {
-                ExamNavigator(round: round, es: es, jump: { index in
-                    grid = false
-                    history.go(to: index, in: bank)
-                }, submit: {
-                    grid = false
-                    history.submit(in: bank)
-                })
-            }
+        }
+        .sheet(isPresented: $grid) {
+            ExamNavigator(round: round, es: es, jump: { index in
+                grid = false
+                history.go(to: index, in: bank)
+            }, submit: {
+                grid = false
+                history.submit(in: bank)
+            })
         }
     }
 
@@ -131,14 +206,16 @@ struct QuestionPanel: View {
         let accent = negative ? Palette.rust : Palette.teal
         let marked = chosen || positive
         return Button {
-            if round.mode.timed { history.choose(option, in: bank) }
+            if round.mode == .warmup {
+                history.answerWarmup(option, round: round, in: bank)
+            } else if round.mode.timed { history.choose(option, in: bank) }
             else { selected = option }
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 11) {
                 Text(["A", "B", "C", "D"][position])
                     .font(.subheadline.bold().monospaced())
                     .foregroundStyle(marked ? Color.white : Palette.teal)
-                    .frame(width: 30, height: 30)
+                    .frame(minWidth: 30, minHeight: 30)
                     .background(marked ? accent : Palette.paper, in: Circle())
                 Text(item.choices(es)[option])
                     .font(.body.weight(chosen ? .semibold : .regular))
@@ -172,7 +249,7 @@ struct BookmarkControl: View {
         Button { history.toggleBookmark(id) } label: {
             Image(systemName: active ? "bookmark.fill" : "bookmark")
                 .foregroundStyle(Palette.teal)
-                .frame(width: 40, height: 44)
+                .frame(width: 44, height: 44)
         }
         .accessibilityLabel(active ? (es ? "Quitar de guardadas" : "Remove bookmark") :
                                 (es ? "Guardar pregunta" : "Bookmark question"))

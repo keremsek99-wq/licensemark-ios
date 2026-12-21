@@ -53,6 +53,13 @@ struct StudyBank {
 
     func selection(_ mode: StudyMode, latest: [Int: Bool], topic: String? = nil,
                    bookmarks: Set<Int> = []) -> [Int] {
+        if mode == .warmup {
+            // From advertising to pricing and taking a deposit. Keep the sequence
+            // usable if a future edition retires one of these bilingual questions.
+            let featured = [1, 5, 17].filter { byID[$0] != nil }
+            let others = questions.map(\.id).filter { !featured.contains($0) }
+            return Array((featured + others).prefix(3))
+        }
         func priority(_ items: [Question]) -> [Int] {
             let ids = items.map(\.id).shuffled()
             let mistakes = ids.filter { latest[$0] == false }
@@ -85,10 +92,11 @@ struct StudyBank {
 }
 
 enum StudyMode: String, Codable {
-    case diagnostic, practice, mock, full, review, saved
+    case warmup, diagnostic, practice, mock, full, review, saved
 
     func title(_ es: Bool) -> String {
         switch self {
+        case .warmup: return es ? "Práctica inicial" : "Warm-up"
         case .diagnostic: return es ? "Diagnóstico" : "Diagnostic"
         case .practice: return es ? "Práctica" : "Practice"
         case .mock: return es ? "Simulacro breve" : "Mini mock"
@@ -98,7 +106,7 @@ enum StudyMode: String, Codable {
         }
     }
 
-    var instant: Bool { self == .practice || self == .review || self == .saved }
+    var instant: Bool { self == .warmup || self == .practice || self == .review || self == .saved }
     var timed: Bool { self == .mock || self == .full }
 }
 
@@ -158,6 +166,11 @@ struct Round: Codable, Equatable, Identifiable {
     }
 
     var omitted: Int { queue.count - answers.count }
+
+    func justFinished(after previous: Round?) -> Bool {
+        guard let previous, previous.id == id, !previous.complete else { return false }
+        return complete && !timedOut && answers.count >= 3 && omitted == 0
+    }
     func score(in bank: StudyBank) -> Int {
         queue.filter { id in
             guard let answer = answers[id] else { return false }
@@ -215,6 +228,16 @@ struct StudyHistory: Equatable, Codable {
         let queue = bank.selection(mode, latest: latest, topic: topic, bookmarks: bookmarks)
         guard !queue.isEmpty else { return }
         current = Round(mode: mode, queue: queue, start: now)
+    }
+
+    mutating func answerWarmup(_ option: Int, round: Round, in bank: StudyBank) {
+        guard round.mode == .warmup, !round.complete, (0..<4).contains(option) else { return }
+        if current == nil {
+            guard latest.isEmpty, round.index == 0, round.answers.isEmpty, round.valid(in: bank) else { return }
+            current = round
+        }
+        guard current?.id == round.id, current?.index == round.index else { return }
+        choose(option, in: bank)
     }
 
     mutating func toggleBookmark(_ id: Int) {
@@ -281,5 +304,55 @@ struct StudyHistory: Equatable, Codable {
         case .diagnostic: lastDiagnostic = round.score(in: bank)
         default: break
         }
+    }
+}
+
+/// A single suggestion for both results and home. The first
+/// matching rule wins. This queue never replaces a round already in progress.
+struct NextStudySet {
+    enum Reason: Equatable { case calendar, due, focus, discover, mixed }
+    let reason: Reason
+    let queue: [Int]
+    var mode: StudyMode { reason == .due ? .review : .practice }
+
+    init(bank: StudyBank, history: StudyHistory, revision: RevisionPlan, today: Int, examDay: Int? = nil) {
+        if let examDay, (today...today + 366).contains(examDay) {
+            let plan = ExamPlan(bank: bank, history: history, revision: revision, today: today, until: examDay)
+            if !plan.met && !plan.queue.isEmpty {
+                reason = .calendar
+                queue = plan.queue
+                return
+            }
+        }
+        let due = revision.due(today, in: bank)
+        if !due.isEmpty {
+            reason = .due
+            queue = Array(due.prefix(10))
+            return
+        }
+        let fresh = bank.questions.filter { history.latest[$0.id] == nil }
+        let misses = bank.questions.filter { history.latest[$0.id] == false }.prefix(3)
+        if !misses.isEmpty {
+            // Check transfer to another example before repeating the actual miss.
+            var examples: [Int] = []
+            for miss in misses {
+                if let next = fresh.first(where: { $0.topic == miss.topic && !examples.contains($0.id) }) {
+                    examples.append(next.id)
+                }
+            }
+            reason = .focus
+            queue = examples + misses.map(\.id)
+            return
+        }
+        if !fresh.isEmpty {
+            let seen = Set(bank.questions.filter { history.latest[$0.id] != nil }.map(\.topic))
+            let untried = bank.topics.filter { !seen.contains($0) }
+            let topics = untried.isEmpty ? bank.topics : untried
+            reason = .discover
+            queue = topics.compactMap { topic in fresh.first { $0.topic == topic }?.id }
+            return
+        }
+        reason = .mixed
+        queue = bank.selection(.practice, latest: history.latest)
     }
 }
