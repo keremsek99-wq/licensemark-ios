@@ -50,6 +50,22 @@ struct StudyHome: View {
                 }
             } else {
                 hero
+                if let last = history.lastResult {
+                    Button {
+                        history.reopenLastResult()
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "clock.arrow.circlepath").foregroundStyle(Palette.teal)
+                            Text(es ? "Últimos resultados" : "Last results")
+                            Spacer(minLength: 0)
+                            Text("\(last.score(in: bank))/\(last.queue.count)").monospacedDigit()
+                            Image(systemName: "chevron.right").font(.caption).accessibilityHidden(true)
+                        }
+                        .font(.subheadline.bold()).multilineTextAlignment(.leading)
+                        .padding(.horizontal, 16).frame(minHeight: 50)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                    }.buttonStyle(.plain)
+                }
                 examButton
                 options
                 if !plan.attempts.isEmpty { recents }

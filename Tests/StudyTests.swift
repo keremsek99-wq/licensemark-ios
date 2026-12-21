@@ -4,6 +4,67 @@ import XCTest
 final class StudyTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1000)
 
+    func testFilteredRetryUsesOnlyVisibleMissesAndNeverOverwritesAnActiveRound() throws {
+        let bank = try XCTUnwrap(StudyBank.bundled)
+        var h = StudyHistory()
+        h.current = Round(mode: .mock, queue: [1, 2, 3, 5, 6], start: start)
+        h.current?.flags = [1, 2, 5]
+        for id in [1, 2, 5] {
+            let correct = try XCTUnwrap(bank.byID[id]).answer
+            h.current?.answers[id] = id == 2 ? correct : (correct + 1) % 4
+        }
+        h.submit(in: bank, now: start)
+        let first = try XCTUnwrap(h.current)
+        XCTAssertEqual(first.results(in: bank, matching: .flagged, topic: "Licensing"), [1, 2])
+        XCTAssertEqual(first.retryIDs(in: bank, matching: .blank, topic: "Finances"), [6])
+        XCTAssertEqual(first.retryIDs(in: bank, matching: .all, topic: "Licensing"), [1, 3])
+        XCTAssertEqual(first.retryIDs(in: bank, matching: .missed, topic: nil), [1, 3, 5, 6])
+        h.retry(from: first.id, in: bank, matching: .blank, topic: "Safety")
+        XCTAssertEqual(h.current, first)
+        h.retry(from: first.id, in: bank, matching: .flagged, topic: "Licensing")
+        let retry = try XCTUnwrap(h.current)
+        XCTAssertEqual(retry.mode, .review)
+        XCTAssertEqual(retry.queue, [1])
+        XCTAssertNil(retry.deadline)
+        h.retry(from: first.id, in: bank, matching: .all, topic: nil)
+        h.reopenLastResult()
+        XCTAssertEqual(h.current, retry)
+        h.choose(try XCTUnwrap(bank.byID[1]).answer, in: bank)
+        h.advance(in: bank)
+        XCTAssertEqual(h.lastMock, 1)
+        XCTAssertEqual(h.missed, 3)
+        XCTAssertEqual(h.lastResult?.corrected(in: bank), 1)
+        XCTAssertEqual(h.lastResult?.previousMisses, Set([1]))
+    }
+
+    func testReopeningLastResultsKeepsCorrectionCountAndDoesNotRecordAnotherAttempt() throws {
+        let bank = try XCTUnwrap(StudyBank.bundled)
+        var h = StudyHistory()
+        h.latest = [1: false, 2: false, 3: true]
+        h.current = Round(mode: .practice, queue: [1, 2, 3, 5])
+        for id in [1, 2, 3, 5] {
+            let correct = try XCTUnwrap(bank.byID[id]).answer
+            h.choose(id == 2 ? (correct + 1) % 4 : correct, in: bank)
+            h.advance(in: bank)
+        }
+        let round = try XCTUnwrap(h.current)
+        XCTAssertEqual(round.previousMisses, [1, 2])
+        XCTAssertEqual(round.score(in: bank), 3)
+        XCTAssertEqual(round.corrected(in: bank), 1)
+        var plan = RevisionPlan()
+        plan.record(round, in: bank, at: start)
+        let before = plan
+        h.current = nil
+        var restored = StudyHistory.restored(try JSONEncoder().encode(h), in: bank)
+        restored.reopenLastResult()
+        let reopened = try XCTUnwrap(restored.current)
+        XCTAssertEqual(round, reopened)
+        XCTAssertFalse(reopened.justFinished(after: nil))
+        plan.record(reopened, in: bank, at: start.addingTimeInterval(86_400))
+        XCTAssertEqual(plan, before)
+        XCTAssertEqual(restored.rounds, 1)
+    }
+
     func testWarmupUsesRealQuestionsAndResumesWithoutChangingChoiceOrder() throws {
         let bank = try XCTUnwrap(StudyBank.bundled)
         let warmup = Round(mode: .warmup, queue: bank.selection(.warmup, latest: [:]))

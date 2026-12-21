@@ -2,7 +2,7 @@
 
 [![iOS tests](https://github.com/keremsek99-wq/licensemark-ios/actions/workflows/ios-check.yml/badge.svg)](https://github.com/keremsek99-wq/licensemark-ios/actions/workflows/ios-check.yml)
 
-SwiftUI · iPhone · iOS 17+ · 0.5.0 (5)
+SwiftUI · iPhone · iOS 17+ · 0.6.0 (6)
 
 LicenseMark is a bilingual study app for California contractor Law and Business topics. Its [question bank](Sources/questions.json) contains 140 original practice questions in English and Spanish, with explanations and source links.
 
@@ -16,17 +16,26 @@ On return, the app reopens your current round or results. The study screen sugge
 
 Progress stays on the device. LicenseMark sets its own practice times and has no licensing board affiliation. Scores do not predict official exam results.
 
+## Revisit a missed topic
+
+After closing the results, choose **Last results** on the study screen. Under **All topics**, select a topic to see just those answers. The **Missed**, **Flagged** and **Blank** filters stay selected when you change topics. Flagged and blank filters appear when relevant.
+
+Tap **Retry misses** for an untimed set containing only incorrect and unanswered questions in that selection. Correctly answered flags are left out. If the main practice button already offers the exact same set, use that button. On completion, the scorecard shows how many earlier misses you corrected. Completing another round replaces the detailed results, while the recent rounds list keeps prior scores. Reopening results never counts as another practice round.
+
 ## Try Exam plan
 
 From the study screen, tap **Exam plan · Pro**. Before the warm-up, expand **Other ways to practice** to find it. Tap **Try a 7-day schedule** to see how the sample target changes from 10 to 20 questions a day. The example is free. Tap **Continue free** to leave it.
 
 A one-time Pro purchase unlocks daily targets based on your exam date, topic weights and past answers, plus focused sets of up to 10 questions.
 
+A pending approval stays visible when you close and reopen the offer during the session. If a request was declined, the recheck only looks for existing access. It does not initiate another purchase.
+
 ## Run locally
 
 1. Open [LicenseMark.xcodeproj](LicenseMark.xcodeproj) in Xcode on macOS. Select the **LicenseMark** scheme and an iPhone simulator running iOS 17 or later.
 2. Press **⌘R** to run or **⌘U** to run the [XCTest suite](Tests).
 3. To simulate the one-time purchase, open **Edit Scheme → Run → Options → StoreKit Configuration** and select [Pro.storekit](Pro.storekit). Use **Restore purchases** to check access after relaunch.
+4. For a sample results screen, add `--preview-return` to the Debug simulator launch arguments. The sample uses in-memory answers, separate from your saved work. Remove the argument to return to normal study.
 
 Open the downloaded [Turkish browser demo](preview/LicenseMark.html) with JavaScript enabled. It stores data separately from the iOS app.
 
@@ -34,13 +43,13 @@ Open the downloaded [Turkish browser demo](preview/LicenseMark.html) with JavaSc
 
 A round counts when it contains at least three questions and you answer them all before any timer expires. Your score does not affect eligibility.
 
-The [review logic](Sources/ProAccess.swift) requires four completions at least 30 seconds apart and 24 hours since the first. It waits for a quiet moment with no keyboard, modal or purchase in progress. Requests are limited to one per version, at least 120 days apart, and three per rolling year. StoreKit decides whether to show a prompt. TestFlight suppresses it.
+The [review logic](Sources/ProAccess.swift) requires four completions at least 30 seconds apart and 24 hours since the first. It pauses for 15 minutes in the current session after viewing an offer or interacting with checkout and waits for a quiet moment with no keyboard, modal or purchase in progress. Requests are limited to one per version, at least 120 days apart, and three per rolling year. StoreKit decides whether to show a prompt. TestFlight suppresses it.
 
 ## Checks
 
 Run `python3 tools/check.py` to validate the project and StoreKit settings. Test the browser demo with `node --test tools/*.test.cjs` on Node.js 22+.
 
-On pushes and pull requests to `main`, the [iOS workflow](.github/workflows/ios-check.yml) runs both checks, verifies an unsigned iPhone Release archive and runs XCTest on a simulator. The `LicenseMark-launch` artifact keeps two screenshots for 14 days. `LicenseMark.png` shows first launch and `LicenseMark-pro.png` shows the Pro example. To open that screen directly, pass `--preview-pro` to a Debug build in Simulator.
+On pushes and pull requests to `main`, the [iOS workflow](.github/workflows/ios-check.yml) runs both checks, verifies an unsigned iPhone Release archive and runs XCTest on a simulator. The `LicenseMark-launch` artifact keeps three screenshots for 14 days. `LicenseMark.png` shows first launch, `LicenseMark-return.png` shows a return visit and `LicenseMark-pro.png` shows the Pro example. To open that screen directly, pass `--preview-pro` to a Debug build in Simulator.
 
 ## Release checks and internal testing
 

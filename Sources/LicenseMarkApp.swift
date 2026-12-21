@@ -10,7 +10,15 @@ struct LicenseMarkApp: App {
         WindowGroup {
             ProHost {
                 if let bank = StudyBank.bundled {
+                    #if DEBUG && targetEnvironment(simulator)
+                    if ProcessInfo.processInfo.arguments.contains("--preview-return") {
+                        ReviewPreview(bank: bank)
+                    } else {
+                        StudyRoot(bank: bank)
+                    }
+                    #else
                     StudyRoot(bank: bank)
+                    #endif
                 } else {
                     ContentUnavailableView(es ? "Preguntas no disponibles" : "Questions unavailable",
                                            systemImage: "book.closed",
@@ -21,6 +29,56 @@ struct LicenseMarkApp: App {
         }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+/// Standalone snapshot of a completed set. No user defaults or progress writes.
+private struct ReviewPreview: View {
+    let bank: StudyBank
+    @State private var history: StudyHistory
+    @State private var es = false
+
+    init(bank: StudyBank) {
+        self.bank = bank
+        var sample = StudyHistory()
+        sample.latest = [1: false, 5: false, 17: false]
+        let ids = [1, 2, 5, 6, 17, 18, 19].filter { bank.byID[$0] != nil }
+        sample.current = Round(mode: .practice, queue: ids)
+        for id in ids {
+            guard let answer = bank.byID[id]?.answer else { continue }
+            sample.choose(id == 5 || id == 18 ? (answer + 1) % 4 : answer, in: bank)
+            sample.advance(in: bank)
+        }
+        _history = State(initialValue: sample)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(es ? "Resultados · Ejemplo" : "Results · Sample").font(.headline)
+                Spacer()
+                Picker("Language", selection: $es) {
+                    Text("EN").tag(false)
+                    Text("ES").tag(true)
+                }.pickerStyle(.segmented).frame(width: 94)
+            }.padding(.horizontal, 18).frame(minHeight: 56)
+            ScrollView {
+                if let round = history.current, round.complete {
+                    ResultPanel(bank: bank, es: es, round: round, history: $history,
+                                next: NextStudySet(bank: bank, history: history, revision: RevisionPlan(), today: 1))
+                        .padding(.horizontal, 18)
+                } else if let round = history.current {
+                    QuestionPanel(bank: bank, es: es, round: round, history: $history)
+                        .padding(.horizontal, 18)
+                } else {
+                    Button(es ? "Últimos resultados" : "Last results") { history.reopenLastResult() }
+                }
+            }.id(history.current?.index)
+        }
+        .background(Palette.paper.ignoresSafeArea()).foregroundStyle(Palette.ink)
+        .tint(Palette.teal).preferredColorScheme(.light)
+    }
+}
+#endif
 
 enum Palette {
     static let ink = Color(red: 0.071, green: 0.176, blue: 0.188)

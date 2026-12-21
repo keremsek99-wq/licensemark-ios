@@ -110,6 +110,10 @@ enum StudyMode: String, Codable {
     var timed: Bool { self == .mock || self == .full }
 }
 
+enum ResultFilter: Hashable {
+    case all, missed, flagged, blank
+}
+
 struct Round: Codable, Equatable, Identifiable {
     let id: UUID
     let mode: StudyMode
@@ -121,6 +125,7 @@ struct Round: Codable, Equatable, Identifiable {
     var complete = false
     var timedOut = false
     var flags: Set<Int> = []
+    var previousMisses: Set<Int> = []
     private let options: [Int: [Int]]
 
     init(mode: StudyMode, queue: [Int], start: Date = Date()) {
@@ -144,6 +149,7 @@ struct Round: Codable, Equatable, Identifiable {
         complete = try c.decode(Bool.self, forKey: .complete)
         timedOut = try c.decode(Bool.self, forKey: .timedOut)
         flags = try c.decodeIfPresent(Set<Int>.self, forKey: .flags) ?? []
+        previousMisses = try c.decodeIfPresent(Set<Int>.self, forKey: .previousMisses) ?? []
         // Original saved rounds used the unshuffled order.
         options = try c.decodeIfPresent([Int: [Int]].self, forKey: .options) ?? [:]
     }
@@ -154,7 +160,7 @@ struct Round: Codable, Equatable, Identifiable {
         let ids = Set(queue)
         guard queue.indices.contains(index), ids.count == queue.count,
               queue.allSatisfy({ bank.byID[$0] != nil }),
-              (deadline != nil) == mode.timed, flags.isSubset(of: ids),
+              (deadline != nil) == mode.timed, flags.isSubset(of: ids), previousMisses.isSubset(of: ids),
               options.allSatisfy({ ids.contains($0.key) && $0.value.sorted() == [0, 1, 2, 3] })
         else { return false }
         return answers.allSatisfy { ids.contains($0.key) && (0..<4).contains($0.value) }
@@ -166,6 +172,30 @@ struct Round: Codable, Equatable, Identifiable {
     }
 
     var omitted: Int { queue.count - answers.count }
+
+    func results(in bank: StudyBank, matching filter: ResultFilter, topic: String?) -> [Int] {
+        guard complete else { return [] }
+        return queue.filter { id in
+            guard let item = bank.byID[id], topic == nil || topic == item.topic else { return false }
+            switch filter {
+            case .all: return true
+            case .missed: return answers[id] != item.answer
+            case .flagged: return flags.contains(id)
+            case .blank: return answers[id] == nil
+            }
+        }
+    }
+
+    func retryIDs(in bank: StudyBank, matching filter: ResultFilter, topic: String?) -> [Int] {
+        results(in: bank, matching: filter, topic: topic).filter { answers[$0] != bank.byID[$0]?.answer }
+    }
+
+    func corrected(in bank: StudyBank) -> Int {
+        previousMisses.filter { id in
+            guard let question = bank.byID[id] else { return false }
+            return answers[id] == question.answer
+        }.count
+    }
 
     func justFinished(after previous: Round?) -> Bool {
         guard let previous, previous.id == id, !previous.complete else { return false }
@@ -187,6 +217,7 @@ struct StudyHistory: Equatable, Codable {
     var lastFull: Int?
     var bookmarks: Set<Int> = []
     var current: Round?
+    private(set) var lastResult: Round?
     var missed: Int { latest.values.filter { !$0 }.count }
     var correct: Int { latest.values.filter { $0 }.count }
 
@@ -203,6 +234,7 @@ struct StudyHistory: Equatable, Codable {
         lastFull = try c.decodeIfPresent(Int.self, forKey: .lastFull)
         bookmarks = try c.decodeIfPresent(Set<Int>.self, forKey: .bookmarks) ?? []
         current = try c.decodeIfPresent(Round.self, forKey: .current)
+        lastResult = try c.decodeIfPresent(Round.self, forKey: .lastResult)
     }
 
     static func restored(_ data: Data, in bank: StudyBank) -> StudyHistory {
@@ -210,6 +242,8 @@ struct StudyHistory: Equatable, Codable {
         history.latest = history.latest.filter { bank.byID[$0.key] != nil }
         history.bookmarks.formIntersection(bank.byID.keys)
         if let round = history.current, !round.valid(in: bank) { history.current = nil }
+        if let last = history.lastResult, !last.complete || !last.valid(in: bank) { history.lastResult = nil }
+        if let round = history.current, round.complete { history.lastResult = round }
         return history
     }
 
@@ -228,6 +262,18 @@ struct StudyHistory: Equatable, Codable {
         let queue = bank.selection(mode, latest: latest, topic: topic, bookmarks: bookmarks)
         guard !queue.isEmpty else { return }
         current = Round(mode: mode, queue: queue, start: now)
+    }
+
+    mutating func reopenLastResult() {
+        guard current == nil, let lastResult, lastResult.complete else { return }
+        current = lastResult
+    }
+
+    mutating func retry(from roundID: UUID, in bank: StudyBank, matching filter: ResultFilter, topic: String?) {
+        guard let round = current, round.id == roundID, round.complete else { return }
+        let ids = round.retryIDs(in: bank, matching: filter, topic: topic)
+        guard !ids.isEmpty else { return }
+        current = Round(mode: .review, queue: ids.shuffled())
     }
 
     mutating func answerWarmup(_ option: Int, round: Round, in bank: StudyBank) {
@@ -292,11 +338,13 @@ struct StudyHistory: Equatable, Codable {
 
     private mutating func finish(in bank: StudyBank, timedOut: Bool) {
         guard let round = current, !round.complete else { return }
+        current?.previousMisses = Set(round.queue.filter { latest[$0] == false })
         for id in round.queue {
             if let question = bank.byID[id] { latest[id] = round.answers[id] == question.answer }
         }
         current?.complete = true
         current?.timedOut = timedOut
+        lastResult = current
         rounds += 1
         switch round.mode {
         case .mock: lastMock = round.score(in: bank)

@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 struct AnswerNote: View {
     let item: Question
@@ -43,22 +44,17 @@ struct ResultPanel: View {
     let round: Round
     @Binding var history: StudyHistory
     let next: NextStudySet
-    @State private var filter: Int?
+    @State private var filter: ResultFilter?
     @State private var topic: String?
 
     private var score: Int { round.score(in: bank) }
     private var perfect: Bool { score == round.queue.count }
-    private var viewMode: Int { filter ?? (perfect ? 0 : 1) }
-    private var visibleIDs: [Int] {
-        round.queue.filter { id in
-            guard let question = bank.byID[id], topic == nil || topic == question.topic else { return false }
-            switch viewMode {
-            case 1: return round.answers[id] != question.answer
-            case 2: return round.flags.contains(id)
-            case 3: return round.answers[id] == nil
-            default: return true
-            }
-        }
+    private var viewMode: ResultFilter { filter ?? (perfect ? .all : .missed) }
+    private var visibleIDs: [Int] { round.results(in: bank, matching: viewMode, topic: topic) }
+    private var retryIDs: [Int] { round.retryIDs(in: bank, matching: viewMode, topic: topic) }
+    private var topicNames: [String] {
+        let present = Set(round.queue.compactMap { bank.byID[$0]?.topic })
+        return bank.topics.filter { present.contains($0) }
     }
 
     var body: some View {
@@ -66,20 +62,13 @@ struct ResultPanel: View {
             scoreCard
             Button(es ? "Volver al inicio" : "Back to study") { history.current = nil }
                 .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-            let missed = round.queue.filter { round.answers[$0] != bank.byID[$0]?.answer }
-            if !missed.isEmpty && Set(next.queue) != Set(missed) {
-                Button(es ? "Repetir solo los errores de esta ronda" : "Retry only this round’s misses") {
-                    history.current = Round(mode: .review, queue: missed.shuffled())
-                }.font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
-            }
-            if round.mode == .diagnostic || round.mode.timed || Set(round.queue.compactMap({ bank.byID[$0]?.topic })).count > 1 {
-                topicCard
-            }
             resultFilter
             let displayed = visibleIDs
             if displayed.isEmpty {
-                Text(es ? "No hay resultados con estos filtros." : "No questions match these filters.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Button(es ? "Sin coincidencias · Ver todas" : "No matches · Show all") {
+                    topic = nil
+                    filter = .all
+                }.font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
             }
             LazyVStack(alignment: .leading, spacing: 8) {
                 ForEach(displayed, id: \.self) { id in
@@ -107,6 +96,14 @@ struct ResultPanel: View {
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .monospacedDigit().accessibilityLabel(es ? "\(score) aciertos de \(round.queue.count)" :
                                                         "\(score) correct out of \(round.queue.count)")
+            if !round.previousMisses.isEmpty {
+                let count = round.corrected(in: bank)
+                let total = round.previousMisses.count
+                Label(es ? "Errores anteriores corregidos · \(count) de \(total)" :
+                        "Previous misses corrected · \(count) of \(total)", systemImage: "arrow.counterclockwise")
+                    .font(.subheadline.bold()).foregroundStyle(Palette.leaf)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if round.omitted > 0 {
                 Text(es ? "Errores \(round.answers.count - score) · En blanco \(round.omitted)" :
                         "Wrong \(round.answers.count - score) · Blank \(round.omitted)")
@@ -124,52 +121,69 @@ struct ResultPanel: View {
         }.foregroundStyle(.white).paperCard(Palette.ink)
     }
 
-    private var topicCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(es ? "Resultados por tema" : "Results by topic").font(.headline)
-            ForEach(bank.topics, id: \.self) { category in
-                let items = round.queue.compactMap { bank.byID[$0] }.filter { $0.topic == category }
-                if let first = items.first {
-                    let right = items.filter { $0.answer == round.answers[$0.id] }.count
-                    Button {
-                        topic = topic == category ? nil : category
-                        filter = 0
-                    } label: {
-                        HStack {
-                            Text(first.topic(es)).font(.subheadline)
-                            Spacer()
-                            Text("\(right) / \(items.count)").font(.subheadline.monospacedDigit().bold())
-                                .foregroundStyle(right == items.count ? Palette.teal : Palette.rust)
-                            Image(systemName: topic == category ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(Palette.teal)
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+    private func categoryLabel(_ category: String) -> String {
+        let items = round.queue.compactMap { bank.byID[$0] }.filter { $0.topic == category }
+        let right = items.filter { $0.answer == round.answers[$0.id] }.count
+        let name = items.first?.topic(es) ?? category
+        return "\(name) · \(right)/\(items.count)"
+    }
+
+    private var topicMenu: some View {
+        Menu {
+            Picker(es ? "Resultados por tema" : "Results by topic", selection: $topic) {
+                Text(es ? "Todos los temas" : "All topics").tag(nil as String?)
+                ForEach(topicNames, id: \.self) { category in
+                    Text(categoryLabel(category)).tag(Optional(category))
                 }
             }
-        }.paperCard()
+        } label: {
+            HStack {
+                Image(systemName: "line.3.horizontal.decrease.circle")
+                Text(topic.map(categoryLabel) ?? (es ? "Todos los temas" : "All topics"))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down").font(.caption)
+            }.multilineTextAlignment(.leading).font(.subheadline.bold()).frame(minHeight: 44)
+        }
+        .accessibilityHint(es ? "Filtra las respuestas y consulta tus aciertos por tema." :
+                                "Filter answers and see scores for each topic.")
+    }
+
+    private var answerPicker: some View {
+        Picker(es ? "Respuestas" : "Answers", selection: Binding<ResultFilter>(
+            get: { viewMode }, set: { filter = $0 }
+        )) {
+            Text(es ? "Todas" : "All").tag(ResultFilter.all)
+            Text(es ? "Errores" : "Missed").tag(ResultFilter.missed)
+            if !round.flags.isEmpty { Text(es ? "Marcadas" : "Flagged").tag(ResultFilter.flagged) }
+            if round.omitted > 0 { Text(es ? "En blanco" : "Blank").tag(ResultFilter.blank) }
+        }
     }
 
     private var resultFilter: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Picker(es ? "Respuestas" : "Answers", selection: Binding(
-                get: { viewMode }, set: { filter = $0 }
-            )) {
-                Text(es ? "Todas" : "All").tag(0)
-                Text(es ? "Repaso" : "Review").tag(1)
-                if !round.flags.isEmpty { Text(es ? "Marcadas" : "Flagged").tag(2) }
-                if round.omitted > 0 { Text(es ? "En blanco" : "Blank").tag(3) }
-            }.pickerStyle(.segmented)
-            if let topic, let question = bank.questions.first(where: { $0.topic == topic }) {
-                Button {
-                    self.topic = nil
-                } label: {
-                    Label(question.topic(es), systemImage: "xmark.circle.fill")
-                        .font(.subheadline.bold())
-                }
+            if topicNames.count > 1 { topicMenu }
+            ViewThatFits(in: .horizontal) {
+                answerPicker.pickerStyle(.segmented).fixedSize(horizontal: true, vertical: false)
+                    .frame(maxWidth: .infinity)
+                answerPicker.pickerStyle(.menu).frame(minHeight: 44)
             }
-        }
+            let retries = retryIDs
+            if !retries.isEmpty && (topic != nil || viewMode == .blank || viewMode == .flagged || Set(retries) != Set(next.queue)) {
+                Button {
+                    history.retry(from: round.id, in: bank, matching: viewMode, topic: topic)
+                } label: {
+                    Label(es ? "Repetir errores · \(retries.count)" : "Retry misses · \(retries.count)",
+                          systemImage: "arrow.counterclockwise")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .font(.subheadline.bold())
+                        .background(Palette.teal.opacity(0.09), in: Capsule())
+                }.accessibilityHint(es ? "Solo los errores y las preguntas en blanco de esta selección." :
+                                         "Only incorrect or unanswered questions in this selection.")
+            }
+        }.paperCard()
+        .onChange(of: filter) { _, _ in ReviewMilestone.cancel.send(()) }
+        .onChange(of: topic) { _, _ in ReviewMilestone.cancel.send(()) }
     }
 }
 

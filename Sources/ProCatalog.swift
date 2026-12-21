@@ -8,6 +8,7 @@ enum ProCatalog {
     static let headline = "What should I study today?"
     static let lead = "Turn your exam date into a daily practice target."
     static let points = ["Choose your date and get a daily target.","Spend more time on topics you missed.","Start a focused set of up to 10 questions."]
+    static let nextStep = "Open Exam plan from the study screen to set your exam date."
     static let free = "All 140 questions, timed tests, saved items and mistake review."
     static let data = "Study history, bookmarks and your planned date are stored on your device. Use Erase my progress on the home screen to reset study history and your exam plan."
     static let spanishPoints = ["Elige la fecha y descubre tu meta diaria.", "Refuerza los temas con más errores.", "Resuelve series de hasta diez preguntas."]
