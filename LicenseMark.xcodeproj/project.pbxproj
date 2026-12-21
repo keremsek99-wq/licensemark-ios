@@ -284,7 +284,8 @@
 				MARKETING_VERSION = 0.3.0;
 				CURRENT_PROJECT_VERSION = 3;
 				CODE_SIGN_STYLE = Automatic;
-				PRODUCT_BUNDLE_IDENTIFIER = com.keremsekerci.preview.LicenseMark;
+				DEVELOPMENT_TEAM = Y2QMC43SDB;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keremsekerci.licensemark;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_KEY_CFBundleDisplayName = LicenseMark;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -307,7 +308,8 @@
 				MARKETING_VERSION = 0.3.0;
 				CURRENT_PROJECT_VERSION = 3;
 				CODE_SIGN_STYLE = Automatic;
-				PRODUCT_BUNDLE_IDENTIFIER = com.keremsekerci.preview.LicenseMark;
+				DEVELOPMENT_TEAM = Y2QMC43SDB;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keremsekerci.licensemark;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_KEY_CFBundleDisplayName = LicenseMark;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -454,7 +456,8 @@
 				MARKETING_VERSION = 0.3.0;
 				CURRENT_PROJECT_VERSION = 3;
 				CODE_SIGN_STYLE = Automatic;
-				PRODUCT_BUNDLE_IDENTIFIER = com.keremsekerci.preview.LicenseMarkTests;
+				DEVELOPMENT_TEAM = Y2QMC43SDB;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keremsekerci.licensemark.tests;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LicenseMark.app/LicenseMark";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -473,7 +476,8 @@
 				MARKETING_VERSION = 0.3.0;
 				CURRENT_PROJECT_VERSION = 3;
 				CODE_SIGN_STYLE = Automatic;
-				PRODUCT_BUNDLE_IDENTIFIER = com.keremsekerci.preview.LicenseMarkTests;
+				DEVELOPMENT_TEAM = Y2QMC43SDB;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keremsekerci.licensemark.tests;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LicenseMark.app/LicenseMark";
 				LD_RUNPATH_SEARCH_PATHS = (

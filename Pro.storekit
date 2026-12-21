@@ -23,7 +23,7 @@
           "locale" : "es_ES"
         }
       ],
-      "productID" : "com.keremsekerci.preview.licensemark.pro",
+      "productID" : "com.keremsekerci.licensemark.pro",
       "referenceName" : "LicenseMark Pro",
       "type" : "NonConsumable"
     }

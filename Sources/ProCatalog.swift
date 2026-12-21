@@ -2,7 +2,7 @@ import SwiftUI
 
 enum ProCatalog {
     static let app = "LicenseMark"
-    static let id = "com.keremsekerci.preview.licensemark.pro"
+    static let id = "com.keremsekerci.licensemark.pro"
     static let symbol = "calendar.badge.clock"
     static let title = "Exam plan"
     static let lead = "Build a study routine around your exam date."
