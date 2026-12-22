@@ -51,6 +51,23 @@ struct StudyBank {
         byID = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
     }
 
+    /// The free edition: about 40% of the exam weights, taken in order so the
+    /// set never changes between launches. It covers a full mini mock.
+    static let sampleQuota = [5, 6, 8, 5, 8, 2, 6]
+
+    private init(list: [Question]) {
+        questions = list
+        byID = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
+    }
+
+    func sample() -> StudyBank {
+        var picked = Set<Int>()
+        for (topic, count) in zip(topics, Self.sampleQuota) {
+            picked.formUnion(questions.filter { $0.topic == topic }.prefix(count).map(\.id))
+        }
+        return StudyBank(list: questions.filter { picked.contains($0.id) })
+    }
+
     func selection(_ mode: StudyMode, latest: [Int: Bool], topic: String? = nil,
                    bookmarks: Set<Int> = []) -> [Int] {
         if mode == .warmup {

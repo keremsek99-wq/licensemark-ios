@@ -2,6 +2,7 @@ import SwiftUI
 
 struct StudyHome: View {
     let bank: StudyBank
+    let full: StudyBank
     @Binding var history: StudyHistory
     let plan: RevisionPlan
     let day: Int
@@ -9,7 +10,9 @@ struct StudyHome: View {
     let next: NextStudySet
     let reset: () -> Void
     let sources: () -> Void
+    @EnvironmentObject private var store: ProAccess
     @State private var requested: StudyMode?
+    @State private var paywall = false
     @State private var planning = false
     @State private var plannedQueue: [Int] = []
     @AppStorage(ExamPlan.storageKey) private var examDay = 0
@@ -44,6 +47,7 @@ struct StudyHome: View {
                 DisclosureGroup {
                     options.padding(.top, 12)
                     examButton
+                    if limited { unlockRow }
                 } label: {
                     Label(es ? "Otras formas de practicar" : "Other ways to practice", systemImage: "square.grid.2x2")
                         .font(.headline).frame(minHeight: 44)
@@ -58,7 +62,7 @@ struct StudyHome: View {
                             Image(systemName: "clock.arrow.circlepath").foregroundStyle(Palette.teal)
                             Text(es ? "Últimos resultados" : "Last results")
                             Spacer(minLength: 0)
-                            Text("\(last.score(in: bank))/\(last.queue.count)").monospacedDigit()
+                            Text("\(last.score(in: full))/\(last.queue.count)").monospacedDigit()
                             Image(systemName: "chevron.right").font(.caption).accessibilityHidden(true)
                         }
                         .font(.subheadline.bold()).multilineTextAlignment(.leading)
@@ -66,6 +70,7 @@ struct StudyHome: View {
                         .background(.white, in: RoundedRectangle(cornerRadius: 16))
                     }.buttonStyle(.plain)
                 }
+                if limited { unlockRow }
                 examButton
                 options
                 if !plan.attempts.isEmpty { recents }
@@ -97,12 +102,13 @@ struct StudyHome: View {
             plannedQueue = []
         }) {
             ProGate(spanish: es) {
-                ExamPlanSheet(bank: bank, history: history, revision: plan, es: es) { ids in
+                ExamPlanSheet(bank: full, history: history, revision: plan, es: es) { ids in
                     plannedQueue = ids
                     planning = false
                 }
             }
         }
+        .sheet(isPresented: $paywall) { ProPaywall(spanish: es) }
         .confirmationDialog(es ? "¿Empezar la práctica con tiempo?" : "Start timed practice?", isPresented: Binding(
             get: { requested != nil }, set: { if !$0 { requested = nil } }
         ), titleVisibility: .visible, presenting: requested) { mode in
@@ -112,6 +118,17 @@ struct StudyHome: View {
             let n = mode == .full ? 100 : 14
             Text(es ? "\(n) preguntas en \(n) minutos. El tiempo sigue corriendo al salir de la app. Puedes revisar y cambiar respuestas antes de entregar." :
                     "\(n) questions in \(n) minutes. The clock keeps running outside the app. You can review and change answers before submitting.")
+        }
+    }
+
+    private var limited: Bool { bank.questions.count < full.questions.count }
+
+    private var unlockRow: some View {
+        let more = full.questions.count - bank.questions.count
+        return ProLimitRow(title: es ? "Desbloquea \(more) preguntas más" : "Unlock \(more) more questions",
+                           detail: es ? "Tienes \(bank.questions.count) gratis. Pro agrega el simulacro de 100 y el plan de examen." :
+                            "You have \(bank.questions.count) free. Pro adds the 100-question mock and the exam plan.") {
+            paywall = true
         }
     }
 
@@ -146,8 +163,8 @@ struct StudyHome: View {
     }
 
     private var coverage: some View {
-        Text(es ? "\(history.latest.count) de \(bank.questions.count) vistas" :
-                "\(history.latest.count) of \(bank.questions.count) seen")
+        Text(es ? "\(history.latest.count) de \(full.questions.count) vistas" :
+                "\(history.latest.count) of \(full.questions.count) seen")
     }
 
     private var examButton: some View {
@@ -156,7 +173,7 @@ struct StudyHome: View {
                 Image(systemName: "calendar.badge.clock").font(.title2).foregroundStyle(Palette.teal)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(es ? "Plan de examen · Pro" : "Exam plan · Pro").font(.headline)
+                    Text((es ? "Plan de examen" : "Exam plan") + (store.rights.unlocked ? "" : " · Pro")).font(.headline)
                     Text(examHint).font(.footnote).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -186,7 +203,8 @@ struct StudyHome: View {
                     Divider()
                     modeButton(.mock, "timer", es ? "14 preguntas · 14 min" : "14 questions · 14 min")
                     Divider()
-                    modeButton(.full, "list.clipboard", es ? "100 preguntas · 100 min" : "100 questions · 100 min")
+                    modeButton(.full, "list.clipboard", (es ? "100 preguntas · 100 min" : "100 questions · 100 min") +
+                               (limited ? " · Pro" : ""))
                 }.padding(.top, 8)
             } label: {
                 Label(es ? "Diagnóstico y simulacros" : "Diagnostic and mocks", systemImage: "timer")
@@ -224,12 +242,15 @@ struct StudyHome: View {
         let cards = bank.questions.filter { $0.topic == topic }
         let seen = cards.filter { history.latest[$0.id] != nil }.count
         let correct = cards.filter { history.latest[$0.id] == true }.count
+        let total = full.questions.filter { $0.topic == topic }.count
+        let amount = cards.count == total ? (es ? "\(total) preguntas" : "\(total) questions") :
+            (es ? "\(cards.count) de \(total) gratis" : "\(cards.count) of \(total) free")
         return Button { history.start(.practice, in: bank, topic: topic) } label: {
             HStack(spacing: 12) {
                 Image(systemName: icons[index]).frame(width: 24).foregroundStyle(Palette.teal)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(cards.first?.topic(es) ?? topic).font(.subheadline.bold())
-                    Text(es ? "\(weights[index])% · \(cards.count) preguntas" : "\(weights[index])% · \(cards.count) items")
+                    Text("\(weights[index])% · \(amount)")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -254,7 +275,8 @@ struct StudyHome: View {
 
     private func modeButton(_ mode: StudyMode, _ symbol: String, _ note: String) -> some View {
         Button {
-            if mode.timed { requested = mode }
+            if mode == .full && limited { paywall = true }
+            else if mode.timed { requested = mode }
             else { history.start(mode, in: bank) }
         } label: {
             VStack(alignment: .leading, spacing: 7) {

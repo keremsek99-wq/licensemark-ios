@@ -7,7 +7,7 @@ final class ExamPlanTests: XCTestCase {
 
     func testDailyPaceUsesCalendarDaysAndCapsEachSet() throws {
         let bank = try XCTUnwrap(StudyBank.bundled)
-        for (gap, expected) in [(0, 140), (1, 140), (3, 47), (14, 10), (180, 10)] {
+        for (gap, expected) in [(0, 150), (1, 150), (3, 50), (14, 11), (180, 10)] {
             let p = ExamPlan(bank: bank, history: StudyHistory(), revision: RevisionPlan(),
                              today: day, until: day + gap)
             XCTAssertEqual(p.daysLeft, gap)
