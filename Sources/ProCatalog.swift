@@ -20,6 +20,28 @@ enum ProCatalog {
     static let spanishData = "El progreso, los errores, los marcadores y tu fecha de examen se guardan en este dispositivo. Puedes borrar el progreso desde Inicio."
     static let privacyURL = "https://keremsek99-wq.github.io/privacy/licensemark.html"
     static let ink = Palette.ink
+
+    static func firstRound(_ es: Bool) -> ProPitch {
+        es ? ProPitch(headline: "Terminaste tu primera ronda.",
+                      lead: "Sigue gratis con 40 preguntas. Pro abre las 150, el simulacro de 100 y un plan para tu fecha.") :
+            ProPitch(headline: "First round done.",
+                     lead: "Keep going free with 40 questions. Pro opens all 150, the 100-question mock and a plan for your date.")
+    }
+
+    static func pace(_ count: Int, days: Int, _ es: Bool) -> ProPitch {
+        let when = es ? (days == 1 ? "Falta 1 día." : "Faltan \(days) días.") : (days == 1 ? "1 day left." : "\(days) days left.")
+        return es ? ProPitch(headline: "\(count) preguntas al día.",
+                             lead: when + " Pro abre las 150 preguntas, el simulacro de 100 y tu plan diario.") :
+            ProPitch(headline: "\(count) questions a day.",
+                     lead: when + " Pro opens all 150 questions, the 100-question mock and your daily plan.")
+    }
+
+    static func mock(_ es: Bool) -> ProPitch {
+        es ? ProPitch(headline: "Haz el simulacro completo.",
+                      lead: "100 preguntas en 100 minutos, con los pesos de la guía de la CSLB.") :
+            ProPitch(headline: "Take the full mock.",
+                     lead: "100 questions in 100 minutes, weighted like the CSLB guide.")
+    }
     static let accent = Palette.leaf
 }
 

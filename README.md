@@ -2,7 +2,7 @@
 
 [![iOS tests](https://github.com/keremsek99-wq/licensemark-ios/actions/workflows/ios-check.yml/badge.svg)](https://github.com/keremsek99-wq/licensemark-ios/actions/workflows/ios-check.yml)
 
-SwiftUI · iPhone · iOS 17+ · 0.7.0 (7)
+SwiftUI · iPhone · iOS 17+ · 0.8.0 (8)
 
 LicenseMark is a bilingual study app for California contractor Law and Business topics. Its [question bank](Sources/questions.json) contains 150 original practice questions in English and Spanish, with explanations and source links.
 
@@ -24,7 +24,7 @@ Tap **Retry misses** for an untimed set containing only incorrect and unanswered
 
 ## Try Exam plan
 
-From the study screen, tap **Exam plan · Pro**. Before the warm-up, expand **Other ways to practice** to find it. Tap **Try a 7-day schedule** to see how the sample target changes from 11 to 22 questions a day. The example is free. Tap **Continue free** to leave it.
+Choose your exam date on the study screen to see a free daily pace. Tap **Unlock all 150 questions** for the offer. It also appears once, when you return from your first finished round. Tap **Try a 7-day schedule** to see how the sample target changes from 11 to 22 questions a day. The example is free. Tap **Continue free** to leave it.
 
 A one-time Pro purchase (USD 19.99) unlocks all 150 questions, the 100-question timed mock and the exam plan, which sets daily targets from your exam date, topic weights and past answers.
 

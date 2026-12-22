@@ -1,5 +1,13 @@
 import Foundation
 
+/// The simple pace shown before Pro: unseen questions over the days left.
+enum ExamPace {
+    static func perDay(unseen: Int, days: Int) -> Int {
+        guard unseen > 0 else { return 0 }
+        return Int((Double(unseen) / Double(max(1, days))).rounded(.up))
+    }
+}
+
 /// A local calendar day travels with the learner, even across time zones.
 struct ExamPlan {
     static let storageKey = "licenseMark.examDay"
