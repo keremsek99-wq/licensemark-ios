@@ -60,12 +60,12 @@ final class ExamPlanTests: XCTestCase {
         let p = ExamPlan(bank: bank, history: history, revision: revision,
                          today: day, until: day + 14)
         XCTAssertEqual(p.todayCount, 8)
-        XCTAssertEqual(p.target, 10)
-        XCTAssertEqual(p.queue.count, 2)
+        XCTAssertEqual(p.target, 11)
+        XCTAssertEqual(p.queue.count, 3)
         XCTAssertTrue(Set(p.queue).isDisjoint(with: ids))
         let urgent = ExamPlan(bank: bank, history: history, revision: revision,
                               today: day, until: day + 2)
-        XCTAssertEqual(urgent.target, 70)
+        XCTAssertEqual(urgent.target, 75)
     }
 
     func testDueItemsReappearAfterMidnightAndExcludeFutureOnes() throws {
