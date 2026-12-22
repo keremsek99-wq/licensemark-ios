@@ -53,9 +53,9 @@
     "prompt": "A firm wants its qualifying individual to sign the application and then step away. Which ongoing responsibility would this overlook?",
     "choices": [
       "Supervising and controlling construction operations for compliance",
-      "Preparing every employee’s tax return",
-      "Serving as the project’s building inspector",
-      "Personally completing every task on every job"
+      "Preparing the yearly tax return of every employee on the payroll",
+      "Serving as the official building inspector for each project",
+      "Personally completing every task on every job the firm accepts"
     ],
     "answer": 0,
     "explanation": "The qualifier is accountable for supervision and control of construction operations. This role continues after the application.",
@@ -65,9 +65,9 @@
     "promptES": "Una empresa quiere que el responsable de la licencia se retire tras firmar la solicitud. ¿Qué obligación permanente pasaría por alto?",
     "choicesES": [
       "Supervisar y controlar las operaciones de construcción para asegurar el cumplimiento",
-      "Preparar la declaración fiscal de cada empleado",
-      "Ser el inspector de obras del proyecto",
-      "Realizar personalmente todas las tareas de cada obra"
+      "Preparar la declaración fiscal anual de cada empleado de la nómina",
+      "Actuar como inspector oficial de obras en cada proyecto",
+      "Realizar personalmente todas las tareas de cada obra que acepte la empresa"
     ],
     "explanationES": "El responsable de la licencia debe supervisar y controlar las operaciones de construcción. Esa función sigue vigente después de presentar la solicitud."
   },
@@ -364,10 +364,10 @@
     "topic": "Insurance & liens",
     "prompt": "Which item provides evidence of payment for a conditional final release?",
     "choices": [
-      "An unsigned payment forecast",
+      "An unsigned payment forecast from the owner",
       "The claimant’s written acknowledgment of payment",
-      "An approved estimate",
-      "A copy of an unmailed check"
+      "An approved estimate for the remaining work",
+      "A copy of a check that was never mailed"
     ],
     "answer": 1,
     "explanation": "CSLB lists the claimant’s written acknowledgment as evidence. A promised payment alone does not establish receipt.",
@@ -376,10 +376,10 @@
     "topicES": "Seguros y gravámenes",
     "promptES": "¿Qué documento demuestra el pago para una liberación condicional por pago final?",
     "choicesES": [
-      "Un pronóstico de pagos sin firmar",
+      "Un pronóstico de pagos del dueño, sin firmar",
       "La confirmación escrita del reclamante de que recibió el pago",
-      "Un presupuesto aprobado",
-      "Una copia de un cheque sin enviar"
+      "Un presupuesto aprobado para el trabajo que falta",
+      "Una copia de un cheque que nunca se envió"
     ],
     "explanationES": "La CSLB reconoce como prueba la confirmación escrita del reclamante. La promesa de pago por sí sola no demuestra el cobro."
   },
@@ -580,10 +580,10 @@
     "topic": "Safety",
     "prompt": "A new process introduces a previously unrecognized safety hazard. Which response fits an Injury and Illness Prevention Program?",
     "choices": [
-      "Wait for the annual budget meeting",
-      "Ask employees to sign a generic waiver",
+      "Raise the hazard at the next annual budget meeting",
+      "Ask each affected employee to sign a generic waiver",
       "Inspect and evaluate the hazard and train affected employees",
-      "Wait until an injury is reported"
+      "Record the hazard and act once an injury is reported"
     ],
     "answer": 2,
     "explanation": "California’s program standard calls for hazard evaluation and training when a new process introduces a new hazard.",
@@ -592,10 +592,10 @@
     "topicES": "Seguridad",
     "promptES": "Un proceso nuevo introduce un peligro antes desconocido. ¿Qué respuesta corresponde a un programa de prevención de lesiones y enfermedades?",
     "choicesES": [
-      "Esperar a la reunión presupuestaria anual",
-      "Pedir una renuncia genérica a los empleados",
+      "Plantear el peligro en la próxima reunión presupuestaria anual",
+      "Pedir a cada empleado expuesto que firme una renuncia genérica",
       "Inspeccionar y evaluar el peligro y capacitar a quienes estén expuestos",
-      "Esperar hasta que se informe de una lesión"
+      "Anotar el peligro y actuar cuando se informe de una lesión"
     ],
     "explanationES": "La norma de California exige evaluar los peligros y capacitar al personal cuando un proceso introduce un riesgo nuevo."
   },
@@ -628,9 +628,9 @@
     "topic": "Safety",
     "prompt": "A written injury and illness prevention program describes inspections but leaves implementation entirely unassigned. What should be added?",
     "choices": [
-      "The company’s credit rating",
-      "The customer’s payment schedule",
-      "A list of optional social events",
+      "The company’s credit rating and the limits of its insurance policies",
+      "The customer’s payment schedule and the date of each inspection",
+      "A list of optional social events and the people who organize them",
       "The people with responsibility and authority to carry out the program"
     ],
     "answer": 3,
@@ -640,9 +640,9 @@
     "topicES": "Seguridad",
     "promptES": "Un programa escrito de prevención de lesiones y enfermedades describe las inspecciones sin asignar la responsabilidad de su ejecución. ¿Qué falta?",
     "choicesES": [
-      "La calificación crediticia de la empresa",
-      "El calendario de pagos del cliente",
-      "Una lista de actividades recreativas",
+      "La calificación crediticia de la empresa y los límites de sus seguros",
+      "El calendario de pagos del cliente y la fecha de cada inspección",
+      "Una lista de actividades recreativas y de quienes las organizan",
       "Las personas con autoridad y responsabilidad de ejecutar el programa"
     ],
     "explanationES": "El programa escrito identifica quién tiene la autoridad y la responsabilidad de llevarlo a cabo. La cuadrilla debe saber a quién acudir."
@@ -1300,9 +1300,9 @@
     "topic": "Finances",
     "prompt": "A calendar-year sole proprietor uses the cash method for federal income tax. A December repair is billed in December, but payment first becomes available in January. Which event generally determines the tax year for this income?",
     "choices": [
-      "Approval of the estimate",
-      "Completion of the repair",
-      "Issuing the invoice",
+      "The customer approving the estimate",
+      "The crew completing the repair",
+      "The office issuing the invoice",
       "The payment first becoming available"
     ],
     "answer": 3,
@@ -1312,9 +1312,9 @@
     "topicES": "Finanzas",
     "promptES": "Un contratista individual usa el método de caja y el año calendario para el impuesto federal sobre la renta. Factura una reparación en diciembre, pero el pago queda a su disposición por primera vez en enero. ¿Qué hecho determina por regla general el año fiscal de este ingreso?",
     "choicesES": [
-      "La aprobación del presupuesto",
-      "La finalización de la reparación",
-      "La emisión de la factura",
+      "La aprobación del presupuesto por el cliente",
+      "La finalización de la reparación por la cuadrilla",
+      "La emisión de la factura por la oficina",
       "La primera vez que se pudo disponer del pago"
     ],
     "explanationES": "Con el método de caja, el ingreso generalmente se reconoce al recibir el pago o tenerlo a disposición. Como esto ocurrió en enero, corresponde al nuevo año fiscal."
@@ -3358,5 +3358,245 @@
       "Fechas y costos de contratos anteriores de remodelación"
     ],
     "explanationES": "La obligación de avisar incluye a posibles empleadores cuyo personal podría trabajar en el área afectada o junto a ella. La empresa licitante necesita saber qué material hay, dónde se encuentra y en qué cantidad."
+  },
+  {
+    "id": 141,
+    "topic": "Contracts",
+    "prompt": "A contractor drafts a California home improvement contract in March 2026. Alongside a telephone number, which contact detail does the 2026 rule add?",
+    "choices": [
+      "The contractor’s email address",
+      "The contractor’s bank branch",
+      "The supplier’s mailing address",
+      "The inspector’s direct line"
+    ],
+    "answer": 0,
+    "explanation": "Since January 1, 2026, home improvement contracts must include the contractor’s email address and a telephone number. Buyers can use them to cancel.",
+    "source": "CSLB · New laws for 2026, bulletin 25-04",
+    "sourceURL": "https://www.cslb.ca.gov/Resources/IndustryBulletins/2026/New%20Laws.FINAL.pdf",
+    "topicES": "Contratos",
+    "promptES": "Un contratista redacta un contrato de mejoras para el hogar en California en marzo de 2026. Además del teléfono, ¿qué dato de contacto agrega la norma de 2026?",
+    "choicesES": [
+      "El correo electrónico del contratista",
+      "La sucursal bancaria del contratista",
+      "La dirección postal del proveedor",
+      "La línea directa del inspector"
+    ],
+    "explanationES": "Desde el 1 de enero de 2026, estos contratos deben incluir el correo electrónico y un teléfono del contratista. El comprador puede usarlos para cancelar."
+  },
+  {
+    "id": 142,
+    "topic": "Contracts",
+    "prompt": "A homeowner emails a cancellation of a 2026 home improvement contract within the allowed cancellation period. How should the contractor treat the email?",
+    "choices": [
+      "Wait for the same notice by certified mail",
+      "Accept it as a permitted way to cancel",
+      "Ask the homeowner to cancel in person",
+      "Start work before the letter arrives"
+    ],
+    "answer": 1,
+    "explanation": "Contractors must allow buyers to cancel by email under the rule that took effect January 1, 2026.",
+    "source": "CSLB · New laws for 2026, bulletin 25-04",
+    "sourceURL": "https://www.cslb.ca.gov/Resources/IndustryBulletins/2026/New%20Laws.FINAL.pdf",
+    "topicES": "Contratos",
+    "promptES": "Un propietario cancela por correo electrónico un contrato de mejoras para el hogar de 2026 dentro del plazo permitido. ¿Cómo debe tratar el contratista ese mensaje?",
+    "choicesES": [
+      "Esperar el mismo aviso por correo certificado",
+      "Aceptarlo como una forma válida de cancelar",
+      "Pedir al propietario que cancele en persona",
+      "Empezar la obra antes de que llegue la carta"
+    ],
+    "explanationES": "La norma vigente desde el 1 de enero de 2026 obliga a permitir la cancelación por correo electrónico."
+  },
+  {
+    "id": 143,
+    "topic": "Contracts",
+    "prompt": "A private office project in California is under contract from March 2026. A progress payment of $80,000 is due and no exception applies. What is the most that can be withheld as retention?",
+    "choices": [
+      "$8,000",
+      "$2,000",
+      "$4,000",
+      "$1,600"
+    ],
+    "answer": 2,
+    "explanation": "Covered private contracts entered on or after January 1, 2026 cap retention at 5% of each progress payment. 5% of $80,000 is $4,000.",
+    "source": "Foley & Lardner · Civil Code §8811 (SB 61)",
+    "sourceURL": "https://www.foley.com/insights/publications/2025/11/no-more-10-retainage-california-mandates-5-retention-cap-on-private-constructi/",
+    "topicES": "Contratos",
+    "promptES": "Una obra privada de oficinas en California tiene contrato desde marzo de 2026. Vence un pago parcial de $80,000 y no hay excepciones. ¿Cuánto se puede retener como máximo?",
+    "choicesES": [
+      "$8,000",
+      "$2,000",
+      "$4,000",
+      "$1,600"
+    ],
+    "explanationES": "En los contratos privados cubiertos, firmados desde el 1 de enero de 2026, la retención no puede superar el 5% de cada pago. El 5% de $80,000 es $4,000."
+  },
+  {
+    "id": 144,
+    "topic": "Contracts",
+    "prompt": "On a covered private project, the owner and direct contractor agree to 3% retention. No bond exception applies. What is the highest rate the direct contractor can hold from a subcontractor?",
+    "choices": [
+      "10%",
+      "5%",
+      "4%",
+      "3%"
+    ],
+    "answer": 3,
+    "explanation": "The rate in the subcontract cannot exceed the rate agreed between the owner and the direct contractor. A 3% prime contract limits subcontracts to 3%.",
+    "source": "Foley & Lardner · Civil Code §8811 (SB 61)",
+    "sourceURL": "https://www.foley.com/insights/publications/2025/11/no-more-10-retainage-california-mandates-5-retention-cap-on-private-constructi/",
+    "topicES": "Contratos",
+    "promptES": "En un proyecto privado cubierto, el dueño y el contratista directo acuerdan una retención del 3%. No aplica la excepción por fianza. ¿Cuál es la tasa máxima que el contratista puede retener a un subcontratista?",
+    "choicesES": [
+      "10%",
+      "5%",
+      "4%",
+      "3%"
+    ],
+    "explanationES": "La tasa del subcontrato no puede superar la acordada entre el dueño y el contratista directo. Si el contrato principal fija 3%, el límite es 3%."
+  },
+  {
+    "id": 145,
+    "topic": "Contracts",
+    "prompt": "A covered private commercial contract signed in 2026 is priced at $600,000. What is the limit on total retention over the whole job?",
+    "choices": [
+      "$30,000",
+      "$60,000",
+      "$15,000",
+      "$45,000"
+    ],
+    "answer": 0,
+    "explanation": "Total retention is also capped at 5% of the contract price. 5% of $600,000 is $30,000.",
+    "source": "Foley & Lardner · Civil Code §8811 (SB 61)",
+    "sourceURL": "https://www.foley.com/insights/publications/2025/11/no-more-10-retainage-california-mandates-5-retention-cap-on-private-constructi/",
+    "topicES": "Contratos",
+    "promptES": "Un contrato comercial privado cubierto, firmado en 2026, tiene un precio de $600,000. ¿Cuál es el límite de la retención total durante toda la obra?",
+    "choicesES": [
+      "$30,000",
+      "$60,000",
+      "$15,000",
+      "$45,000"
+    ],
+    "explanationES": "La retención total también tiene un tope del 5% del precio del contrato. El 5% de $600,000 es $30,000."
+  },
+  {
+    "id": 146,
+    "topic": "Contracts",
+    "prompt": "Four private California projects sign contracts in 2026. Which one falls outside the 5% retention cap?",
+    "choices": [
+      "A six-story apartment building",
+      "A purely residential three-story building",
+      "A two-story building with shops and homes",
+      "A single-story warehouse"
+    ],
+    "answer": 1,
+    "explanation": "The exemption covers purely residential projects of up to four stories. Mixed-use and taller residential buildings stay under the cap.",
+    "source": "Foley & Lardner · Civil Code §8811 (SB 61)",
+    "sourceURL": "https://www.foley.com/insights/publications/2025/11/no-more-10-retainage-california-mandates-5-retention-cap-on-private-constructi/",
+    "topicES": "Contratos",
+    "promptES": "Cuatro proyectos privados de California firman contratos en 2026. ¿Cuál queda fuera del tope de retención del 5%?",
+    "choicesES": [
+      "Un edificio de apartamentos de seis pisos",
+      "Un edificio solo residencial de tres pisos",
+      "Un edificio de dos pisos con tiendas y viviendas",
+      "Un almacén de un solo piso"
+    ],
+    "explanationES": "La exención cubre los proyectos solo residenciales de hasta cuatro pisos. Los de uso mixto y los residenciales más altos siguen sujetos al tope."
+  },
+  {
+    "id": 147,
+    "topic": "Licensing",
+    "prompt": "CSLB raised its minimum civil penalties on July 1, 2026. What is the minimum for unlicensed activity?",
+    "choices": [
+      "$200",
+      "$500",
+      "$1,500",
+      "$15,000"
+    ],
+    "answer": 2,
+    "explanation": "Penalties for unlicensed activity start at $1,500 from July 1, 2026. Other listed violations start at $500 or $1,500.",
+    "source": "CSLB · New laws for 2026, bulletin 25-04",
+    "sourceURL": "https://www.cslb.ca.gov/Resources/IndustryBulletins/2026/New%20Laws.FINAL.pdf",
+    "topicES": "Licencias",
+    "promptES": "La CSLB aumentó sus multas civiles mínimas el 1 de julio de 2026. ¿Cuál es el mínimo por trabajar sin licencia?",
+    "choicesES": [
+      "$200",
+      "$500",
+      "$1,500",
+      "$15,000"
+    ],
+    "explanationES": "Desde el 1 de julio de 2026, la multa por actividad sin licencia empieza en $1,500. Otras infracciones empiezan en $500 o $1,500."
+  },
+  {
+    "id": 148,
+    "topic": "Licensing",
+    "prompt": "California exempts some mural work from contractor licensing in 2026. Which job does the exemption leave out?",
+    "choices": [
+      "Restoring a copyrighted mural by agreement",
+      "Hand painting an original mural on a ceiling",
+      "Hand painting an original mural on an outside wall",
+      "Painting a wall sign for a store"
+    ],
+    "answer": 3,
+    "explanation": "The exemption covers original, hand-painted fine art murals protected by copyright and made under an agreement. Painted wall signs are excluded.",
+    "source": "CSLB · New laws for 2026, bulletin 25-04",
+    "sourceURL": "https://www.cslb.ca.gov/Resources/IndustryBulletins/2026/New%20Laws.FINAL.pdf",
+    "topicES": "Licencias",
+    "promptES": "En 2026, California exime de licencia a ciertos murales. ¿Qué trabajo queda fuera de la exención?",
+    "choicesES": [
+      "Restaurar por acuerdo un mural con derechos de autor",
+      "Pintar a mano un mural original en un techo",
+      "Pintar a mano un mural original en una pared exterior",
+      "Pintar un letrero de pared para una tienda"
+    ],
+    "explanationES": "La exención cubre murales artísticos originales, pintados a mano, protegidos por derechos de autor y hechos por acuerdo. Los letreros pintados quedan excluidos."
+  },
+  {
+    "id": 149,
+    "topic": "Licensing",
+    "prompt": "A contractor ignores a court judgment for unpaid wages. Under the 2026 rule, who can bring a civil action to suspend the contractor’s license together with CSLB?",
+    "choices": [
+      "The Attorney General",
+      "The county recorder",
+      "The lender on the project",
+      "The local building inspector"
+    ],
+    "answer": 0,
+    "explanation": "The Attorney General can act with CSLB to suspend, revoke or deny a license when a contractor fails to pay workers or comply with a wage judgment.",
+    "source": "CSLB · New laws for 2026, bulletin 25-04",
+    "sourceURL": "https://www.cslb.ca.gov/Resources/IndustryBulletins/2026/New%20Laws.FINAL.pdf",
+    "topicES": "Licencias",
+    "promptES": "Un contratista ignora una sentencia por salarios impagos. Según la norma de 2026, ¿quién puede presentar, junto con la CSLB, una acción civil para suspender su licencia?",
+    "choicesES": [
+      "El Fiscal General",
+      "El registrador del condado",
+      "El banco que financia la obra",
+      "El inspector de obras local"
+    ],
+    "explanationES": "El Fiscal General puede actuar con la CSLB para suspender, revocar o negar una licencia cuando el contratista no paga a sus trabajadores o incumple una sentencia salarial."
+  },
+  {
+    "id": 150,
+    "topic": "Finances",
+    "prompt": "A contractor bills $90,000 for a progress payment. The customer holds 5% retention and pays the rest. How much cash arrives now?",
+    "choices": [
+      "$90,000",
+      "$85,500",
+      "$81,000",
+      "$94,500"
+    ],
+    "answer": 1,
+    "explanation": "Retention is 5% of $90,000, or $4,500. The payment is $90,000 − $4,500 = $85,500. The retained amount stays receivable.",
+    "source": "Foley & Lardner · Civil Code §8811 (SB 61)",
+    "sourceURL": "https://www.foley.com/insights/publications/2025/11/no-more-10-retainage-california-mandates-5-retention-cap-on-private-constructi/",
+    "topicES": "Finanzas",
+    "promptES": "Un contratista factura un pago parcial de $90,000. El cliente retiene el 5% y paga el resto. ¿Cuánto efectivo entra ahora?",
+    "choicesES": [
+      "$90,000",
+      "$85,500",
+      "$81,000",
+      "$94,500"
+    ],
+    "explanationES": "La retención es el 5% de $90,000, es decir, $4,500. El pago es $90,000 − $4,500 = $85,500. Lo retenido queda por cobrar."
   }
 ]

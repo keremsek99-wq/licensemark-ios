@@ -178,16 +178,48 @@ final class StudyTests: XCTestCase {
 
     func testBilingualPack() throws {
         let bank = try XCTUnwrap(StudyBank.bundled)
-        XCTAssertEqual(bank.questions.count, 140)
-        XCTAssertEqual(Set(bank.byID.keys), Set(1...140))
+        XCTAssertEqual(bank.questions.count, 150)
+        XCTAssertEqual(Set(bank.byID.keys), Set(1...150))
         let counts = bank.topics.map { name in bank.questions.filter { $0.topic == name }.count }
-        XCTAssertEqual(counts, [18, 21, 28, 17, 29, 7, 20])
+        XCTAssertEqual(counts, [21, 22, 28, 17, 35, 7, 20])
         for q in bank.questions {
             XCTAssertTrue(q.valid)
             XCTAssertNotEqual(q.prompt(true), q.prompt(false))
             XCTAssertEqual(q.choices(false)[q.answer], q.choices[q.answer])
             XCTAssertEqual(q.choices(true)[q.answer], q.choicesES[q.answer])
         }
+    }
+
+    func testFreeEditionCoversEveryTopicAndAFullMiniMock() throws {
+        let bank = try XCTUnwrap(StudyBank.bundled)
+        let free = bank.sample()
+        XCTAssertEqual(free.questions.count, 40)
+        XCTAssertEqual(free.topics.map { name in free.questions.filter { $0.topic == name }.count }, StudyBank.sampleQuota)
+        XCTAssertEqual(bank.sample().questions.map(\.id), free.questions.map(\.id))
+        XCTAssertEqual(free.selection(.warmup, latest: [:]), [1, 5, 17])
+        XCTAssertEqual(free.selection(.mock, latest: [:]).count, 14)
+        XCTAssertEqual(free.selection(.diagnostic, latest: [:]).count, 10)
+    }
+
+    func testFreeSuggestionsStayInTheFreeSetAndPlayAgainstTheWholeBank() throws {
+        let bank = try XCTUnwrap(StudyBank.bundled)
+        let free = bank.sample()
+        var history = StudyHistory()
+        history.latest = [1: false, 5: true]
+        for _ in 0..<12 {
+            let next = NextStudySet(bank: free, history: history, revision: RevisionPlan(), today: 200)
+            XCTAssertFalse(next.queue.isEmpty)
+            XCTAssertTrue(next.queue.allSatisfy { free.byID[$0] != nil })
+            for id in next.queue { history.latest[id] = true }
+        }
+        XCTAssertTrue(history.latest.keys.allSatisfy { free.byID[$0] != nil })
+        // Losing access keeps a paid round playable to the end.
+        let paid = try XCTUnwrap(bank.questions.last)
+        history.current = Round(mode: .practice, queue: [paid.id])
+        history.choose(paid.answer, in: bank)
+        history.advance(in: bank)
+        XCTAssertEqual(history.current?.complete, true)
+        XCTAssertEqual(history.latest[paid.id], true)
     }
 
     func testBalancedRounds() throws {

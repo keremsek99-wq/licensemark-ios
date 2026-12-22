@@ -8,18 +8,18 @@
       "internalID" : "A1DE955A",
       "localizations" : [
         {
-          "description" : "Study by exam date and weakest topics.",
-          "displayName" : "Exam plan",
+          "description" : "150 questions, full mock and exam plan.",
+          "displayName" : "Full exam prep",
           "locale" : "en_US"
         },
         {
-          "description" : "Planifica el repaso según tu examen.",
-          "displayName" : "Plan de examen",
+          "description" : "150 preguntas, simulacro y plan de examen.",
+          "displayName" : "Preparación completa",
           "locale" : "es_MX"
         },
         {
-          "description" : "Planifica el repaso según tu examen.",
-          "displayName" : "Plan de examen",
+          "description" : "150 preguntas, simulacro y plan de examen.",
+          "displayName" : "Preparación completa",
           "locale" : "es_ES"
         }
       ],

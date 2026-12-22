@@ -13,6 +13,8 @@ struct LicenseMarkApp: App {
                     #if DEBUG && targetEnvironment(simulator)
                     if ProcessInfo.processInfo.arguments.contains("--preview-return") {
                         ReviewPreview(bank: bank)
+                    } else if ProcessInfo.processInfo.arguments.contains("--preview-limit") {
+                        LimitPreview(bank: bank)
                     } else {
                         StudyRoot(bank: bank)
                     }
@@ -78,6 +80,30 @@ private struct ReviewPreview: View {
         .tint(Palette.teal).preferredColorScheme(.light)
     }
 }
+
+/// The study screen a free user sees after a few rounds. Memory only.
+private struct LimitPreview: View {
+    let bank: StudyBank
+    @State private var history: StudyHistory
+
+    init(bank: StudyBank) {
+        self.bank = bank
+        var seen = StudyHistory()
+        for question in bank.sample().questions { seen.latest[question.id] = question.id % 5 != 0 }
+        _history = State(initialValue: seen)
+    }
+
+    var body: some View {
+        let free = bank.sample()
+        ScrollView {
+            StudyHome(bank: free, full: bank, history: $history, plan: RevisionPlan(), day: 1, es: false,
+                      next: NextStudySet(bank: free, history: history, revision: RevisionPlan(), today: 1),
+                      reset: {}, sources: {}).padding(18)
+        }
+        .background(Palette.paper.ignoresSafeArea()).foregroundStyle(Palette.ink)
+        .tint(Palette.teal).preferredColorScheme(.light)
+    }
+}
 #endif
 
 enum Palette {
@@ -114,6 +140,7 @@ struct StudyButton: ButtonStyle {
 
 struct StudyRoot: View {
     let bank: StudyBank
+    private let free: StudyBank
     @State private var history: StudyHistory
     @State private var starter: Round
     @State private var plan = RevisionPlan.load()
@@ -130,12 +157,17 @@ struct StudyRoot: View {
 
     init(bank: StudyBank) {
         self.bank = bank
+        free = bank.sample()
         _history = State(initialValue: StudyHistory.load(in: bank))
         _starter = State(initialValue: Round(mode: .warmup, queue: bank.selection(.warmup, latest: [:])))
     }
 
+    // New rounds draw from the pool. Answers, results and restored rounds always
+    // use the whole bank, so a change in access never breaks a round in progress.
+    private var pool: StudyBank { store.rights.unlocked ? bank : free }
+
     private var next: NextStudySet {
-        NextStudySet(bank: bank, history: history, revision: plan, today: day,
+        NextStudySet(bank: pool, history: history, revision: plan, today: day,
                      examDay: store.rights.unlocked ? examDay : nil)
     }
 
@@ -154,7 +186,7 @@ struct StudyRoot: View {
                         if history.latest.isEmpty && next.reason != .calendar {
                             QuestionPanel(bank: bank, es: es, round: starter, history: $history)
                         }
-                        StudyHome(bank: bank, history: $history, plan: plan, day: day, es: es, next: next,
+                        StudyHome(bank: pool, full: bank, history: $history, plan: plan, day: day, es: es, next: next,
                                   reset: { reset = true }, sources: { info = true })
                     }
                 }.padding(.horizontal, 18).padding(.bottom, 28).padding(.top, 8)

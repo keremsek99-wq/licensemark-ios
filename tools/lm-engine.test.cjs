@@ -30,12 +30,12 @@ function completeOne(e,s,id,now,correct=true){
   assert.equal(s.current.done,true);
 }
 
-test('140 distinct bilingual questions, aligned answer slots and HTTPS references',()=>{
+test('150 distinct bilingual questions, aligned answer slots and HTTPS references',()=>{
   const {e}=setup();
-  assert.equal(questions.length,140);
-  assert.equal(e.bank.size,140);
+  assert.equal(questions.length,150);
+  assert.equal(e.bank.size,150);
   assert.deepEqual(e.topics,sections);
-  assert.deepEqual(counts(e,[...e.bank.keys()]),[18,21,28,17,29,7,20]);
+  assert.deepEqual(counts(e,[...e.bank.keys()]),[21,22,28,17,35,7,20]);
   for(const q of questions){
     assert(Number.isInteger(q.id));
     for(const suffix of ['', 'ES']){

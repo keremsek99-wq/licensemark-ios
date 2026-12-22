@@ -7,7 +7,7 @@ final class ExamPlanTests: XCTestCase {
 
     func testDailyPaceUsesCalendarDaysAndCapsEachSet() throws {
         let bank = try XCTUnwrap(StudyBank.bundled)
-        for (gap, expected) in [(0, 140), (1, 140), (3, 47), (14, 10), (180, 10)] {
+        for (gap, expected) in [(0, 150), (1, 150), (3, 50), (14, 11), (180, 10)] {
             let p = ExamPlan(bank: bank, history: StudyHistory(), revision: RevisionPlan(),
                              today: day, until: day + gap)
             XCTAssertEqual(p.daysLeft, gap)
@@ -60,12 +60,12 @@ final class ExamPlanTests: XCTestCase {
         let p = ExamPlan(bank: bank, history: history, revision: revision,
                          today: day, until: day + 14)
         XCTAssertEqual(p.todayCount, 8)
-        XCTAssertEqual(p.target, 10)
-        XCTAssertEqual(p.queue.count, 2)
+        XCTAssertEqual(p.target, 11)
+        XCTAssertEqual(p.queue.count, 3)
         XCTAssertTrue(Set(p.queue).isDisjoint(with: ids))
         let urgent = ExamPlan(bank: bank, history: history, revision: revision,
                               today: day, until: day + 2)
-        XCTAssertEqual(urgent.target, 70)
+        XCTAssertEqual(urgent.target, 75)
     }
 
     func testDueItemsReappearAfterMidnightAndExcludeFutureOnes() throws {

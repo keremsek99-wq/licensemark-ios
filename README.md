@@ -2,9 +2,9 @@
 
 [![iOS tests](https://github.com/keremsek99-wq/licensemark-ios/actions/workflows/ios-check.yml/badge.svg)](https://github.com/keremsek99-wq/licensemark-ios/actions/workflows/ios-check.yml)
 
-SwiftUI · iPhone · iOS 17+ · 0.6.0 (6)
+SwiftUI · iPhone · iOS 17+ · 0.7.0 (7)
 
-LicenseMark is a bilingual study app for California contractor Law and Business topics. Its [question bank](Sources/questions.json) contains 140 original practice questions in English and Spanish, with explanations and source links.
+LicenseMark is a bilingual study app for California contractor Law and Business topics. Its [question bank](Sources/questions.json) contains 150 original practice questions in English and Spanish, with explanations and source links.
 
 ## Try the three-question warm-up
 
@@ -12,7 +12,7 @@ LicenseMark is a bilingual study app for California contractor Law and Business 
 2. Follow **Next · Price the job** and **Next · Set the deposit**. Each answer gives immediate feedback.
 3. Tap **See what to practice** for results and a suggested set. Choose **Back to study** to return home.
 
-On return, the app reopens your current round or results. The study screen suggests a practice set based on your history. All 140 questions, bookmarks, mistake review, the 10-question diagnostic and timed sets of 14 or 100 questions are free.
+On return, the app reopens your current round or results. The study screen suggests a practice set based on your history. The free edition has 40 questions across all seven topics, bookmarks, mistake review, the 10-question diagnostic and the 14-question mini mock. Ten questions cover rules that took effect in 2026.
 
 Progress stays on the device. LicenseMark sets its own practice times and has no licensing board affiliation. Scores do not predict official exam results.
 
@@ -24,9 +24,9 @@ Tap **Retry misses** for an untimed set containing only incorrect and unanswered
 
 ## Try Exam plan
 
-From the study screen, tap **Exam plan · Pro**. Before the warm-up, expand **Other ways to practice** to find it. Tap **Try a 7-day schedule** to see how the sample target changes from 10 to 20 questions a day. The example is free. Tap **Continue free** to leave it.
+From the study screen, tap **Exam plan · Pro**. Before the warm-up, expand **Other ways to practice** to find it. Tap **Try a 7-day schedule** to see how the sample target changes from 11 to 22 questions a day. The example is free. Tap **Continue free** to leave it.
 
-A one-time Pro purchase unlocks daily targets based on your exam date, topic weights and past answers, plus focused sets of up to 10 questions.
+A one-time Pro purchase (USD 19.99) unlocks all 150 questions, the 100-question timed mock and the exam plan, which sets daily targets from your exam date, topic weights and past answers.
 
 A pending approval stays visible when you close and reopen the offer during the session. If a request was declined, the recheck only looks for existing access. It does not initiate another purchase.
 
@@ -47,9 +47,11 @@ The [review logic](Sources/ProAccess.swift) requires four completions at least 3
 
 ## Checks
 
+`--preview-limit` opens the screen where the free edition ends.
+
 Run `python3 tools/check.py` to validate the project and StoreKit settings. Test the browser demo with `node --test tools/*.test.cjs` on Node.js 22+.
 
-On pushes and pull requests to `main`, the [iOS workflow](.github/workflows/ios-check.yml) runs both checks, verifies an unsigned iPhone Release archive and runs XCTest on a simulator. The `LicenseMark-launch` artifact keeps three screenshots for 14 days. `LicenseMark.png` shows first launch, `LicenseMark-return.png` shows a return visit and `LicenseMark-pro.png` shows the Pro example. To open that screen directly, pass `--preview-pro` to a Debug build in Simulator.
+On pushes and pull requests to `main`, the [iOS workflow](.github/workflows/ios-check.yml) runs both checks, verifies an unsigned iPhone Release archive and runs XCTest on a simulator. The `LicenseMark-launch` artifact keeps four screenshots for 14 days. `LicenseMark.png` shows first launch, `LicenseMark-return.png` shows a return visit and `LicenseMark-pro.png` shows the Pro example. To open that screen directly, pass `--preview-pro` to a Debug build in Simulator.
 
 ## Release checks and internal testing
 
