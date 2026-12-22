@@ -154,6 +154,7 @@ struct StudyRoot: View {
     @State private var info = false
     @State private var math = false
     @State private var calculator = PocketMath()
+    @State private var offerReady = false
 
     init(bank: StudyBank) {
         self.bank = bank
@@ -173,7 +174,7 @@ struct StudyRoot: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            header.proFirstOffer(ready: $offerReady, spanish: es, pitch: ProCatalog.firstRound(es))
             ScrollView {
                 VStack(alignment: .leading, spacing: 17) {
                     if let round = history.current {
@@ -211,6 +212,12 @@ struct StudyRoot: View {
                 starter = Round(mode: .warmup, queue: bank.selection(.warmup, latest: [:]))
             }
             state.save()
+            // Offer Pro on the way home from a finished round, never over a question.
+            if state.current != nil {
+                offerReady = false
+            } else if previous.current?.complete == true, !state.latest.isEmpty {
+                offerReady = true
+            }
             day = RevisionPlan.day()
         }
         .onChange(of: history.current?.id) { _, _ in

@@ -13,6 +13,7 @@ struct StudyHome: View {
     @EnvironmentObject private var store: ProAccess
     @State private var requested: StudyMode?
     @State private var paywall = false
+    @State private var pitch: ProPitch?
     @State private var planning = false
     @State private var plannedQueue: [Int] = []
     @AppStorage(ExamPlan.storageKey) private var examDay = 0
@@ -46,8 +47,7 @@ struct StudyHome: View {
             if history.latest.isEmpty && next.reason != .calendar {
                 DisclosureGroup {
                     options.padding(.top, 12)
-                    examButton
-                    if limited { unlockRow }
+                    if limited { examCard } else { examButton }
                 } label: {
                     Label(es ? "Otras formas de practicar" : "Other ways to practice", systemImage: "square.grid.2x2")
                         .font(.headline).frame(minHeight: 44)
@@ -70,8 +70,7 @@ struct StudyHome: View {
                         .background(.white, in: RoundedRectangle(cornerRadius: 16))
                     }.buttonStyle(.plain)
                 }
-                if limited { unlockRow }
-                examButton
+                if limited { examCard } else { examButton }
                 options
                 if !plan.attempts.isEmpty { recents }
             }
@@ -108,7 +107,7 @@ struct StudyHome: View {
                 }
             }
         }
-        .sheet(isPresented: $paywall) { ProPaywall(spanish: es) }
+        .sheet(isPresented: $paywall) { ProPaywall(spanish: es, pitch: pitch) }
         .confirmationDialog(es ? "¿Empezar la práctica con tiempo?" : "Start timed practice?", isPresented: Binding(
             get: { requested != nil }, set: { if !$0 { requested = nil } }
         ), titleVisibility: .visible, presenting: requested) { mode in
@@ -123,13 +122,57 @@ struct StudyHome: View {
 
     private var limited: Bool { bank.questions.count < full.questions.count }
 
-    private var unlockRow: some View {
-        let more = full.questions.count - bank.questions.count
-        return ProLimitRow(title: es ? "Desbloquea \(more) preguntas más" : "Unlock \(more) more questions",
-                           detail: es ? "Tienes \(bank.questions.count) gratis. Pro agrega el simulacro de 100 y el plan de examen." :
-                            "You have \(bank.questions.count) free. Pro adds the 100-question mock and the exam plan.") {
-            paywall = true
-        }
+    private var hasDate: Bool { examDay >= day && examDay <= day + 366 }
+    private var pace: Int {
+        ExamPace.perDay(unseen: full.questions.count - history.latest.count, days: examDay - day)
+    }
+
+    private func dated(_ offset: Int) -> Date {
+        let calendar = Calendar(identifier: .gregorian)
+        return calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: Date())) ?? Date()
+    }
+
+    /// One card for the exam date and the Pro limit. The date and the pace are free.
+    private var examCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(es ? "¿Cuándo es tu examen?" : "When is your exam?", systemImage: "calendar.badge.clock")
+                .font(.headline)
+            if hasDate {
+                DatePicker(es ? "Fecha del examen" : "Exam date", selection: Binding(
+                    get: { dated(examDay - day) },
+                    set: { examDay = day + (Calendar(identifier: .gregorian).dateComponents([.day], from: dated(0), to: $0).day ?? 0) }
+                ), in: dated(0)...dated(366), displayedComponents: .date)
+                    .datePickerStyle(.compact).font(.subheadline)
+                if pace > 0 {
+                    Text(es ? "\(pace) preguntas nuevas al día para ver las \(full.questions.count)." :
+                            "\(pace) new questions a day to see all \(full.questions.count).")
+                        .font(.subheadline.bold()).foregroundStyle(Palette.teal)
+                }
+            } else {
+                Text(es ? "Elige la fecha para ver cuántas preguntas te tocan al día." :
+                        "Pick the date to see how many questions you need each day.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button(es ? "Elegir fecha" : "Choose a date") { examDay = day + 14 }
+                    .font(.subheadline.bold()).frame(minHeight: 44)
+            }
+            Divider()
+            Button {
+                pitch = hasDate && pace > 0 && examDay > day ? ProCatalog.pace(pace, days: examDay - day, es) : nil
+                paywall = true
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(es ? "Desbloquea las \(full.questions.count) preguntas" : "Unlock all \(full.questions.count) questions")
+                            .font(.subheadline.bold())
+                        Text(es ? "Tienes \(bank.questions.count) gratis." : "You have \(bank.questions.count) free.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Text("Pro").font(.caption.bold()).padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Palette.leaf, in: Capsule())
+                }.multilineTextAlignment(.leading).frame(minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityIdentifier("pro.limit")
+        }.paperCard()
     }
 
     private var hero: some View {
@@ -275,7 +318,10 @@ struct StudyHome: View {
 
     private func modeButton(_ mode: StudyMode, _ symbol: String, _ note: String) -> some View {
         Button {
-            if mode == .full && limited { paywall = true }
+            if mode == .full && limited {
+                pitch = ProCatalog.mock(es)
+                paywall = true
+            }
             else if mode.timed { requested = mode }
             else { history.start(mode, in: bank) }
         } label: {

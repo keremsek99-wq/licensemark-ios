@@ -131,3 +131,11 @@ final class ExamPlanTests: XCTestCase {
         XCTAssertEqual(extra.queue, [q.id])
     }
 }
+
+final class ExamPaceTests: XCTestCase {
+    func testPaceRoundsUpAndHandlesTheLastDay() {
+        XCTAssertEqual(ExamPace.perDay(unseen: 110, days: 14), 8)
+        XCTAssertEqual(ExamPace.perDay(unseen: 110, days: 0), 110)
+        XCTAssertEqual(ExamPace.perDay(unseen: 0, days: 14), 0)
+    }
+}
