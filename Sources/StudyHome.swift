@@ -153,7 +153,9 @@ struct StudyHome: View {
                         "Pick the date to see how many questions you need each day.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button(es ? "Elegir fecha" : "Choose a date") { examDay = day + 14 }
-                    .font(.subheadline.bold()).frame(minHeight: 44)
+                    .font(.subheadline.bold()).foregroundStyle(Palette.teal)
+                    .padding(.horizontal, 16).frame(minHeight: 44)
+                    .background(Palette.teal.opacity(0.1), in: Capsule())
             }
             Divider()
             Button {
